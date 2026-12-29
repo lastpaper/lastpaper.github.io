@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -8,7 +9,7 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   canvas {
     position: fixed; inset: 0; width: 100%; height: 100%; display: block;
-    touch-action: none; /* impede a página de rolar ao arrastar o dedo */
+    touch-action: none;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   #term {
@@ -17,7 +18,7 @@
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     padding: 0 3px 3px; background: #b0adbe; border: 1px solid #15131a; border-radius: 5px 5px 3px 3px;
     box-shadow: 0 6px 24px rgba(0,0,0,.8);
-    pointer-events: none; /* os cliques passam para as aranhas */
+    pointer-events: none;
     font: 12px/1.9 "DejaVu Sans Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
   }
   .titulo { display: flex; gap: 8px; color: #111; line-height: 1.6; padding: 2px 0; }
@@ -43,8 +44,8 @@ const ctx = canvas.getContext('2d');
 
 // Ajustes: mexa aqui para mudar o visual
 const QTD_ARANHAS = 3;
-const PERNAS = 10;      // pontos que cada aranha agarra
-const FIOS = 6;         // fios que formam cada perna
+const PERNAS = 10;
+const FIOS = 6;
 
 let L = 0, A = 0, alcance = 100, pontos = [], aranhas = [];
 const alvo = { x: 0, y: 0, ultimo: -1e9 };
@@ -53,7 +54,6 @@ const sorteio = (a, b) => a + Math.random() * (b - a);
 function ajustar() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const nl = innerWidth, na = innerHeight;
-  // reaproveita os pontos quando a barra do navegador do celular muda de tamanho
   const sx = L ? nl / L : 1, sy = A ? na / A : 1;
   L = nl; A = na;
   canvas.width = L * dpr; canvas.height = A * dpr;
@@ -74,7 +74,6 @@ function criarAranha(t) {
     fase: sorteio(0, 6.28), vida: sorteio(1.6, 2.3), forca: sorteio(.7, 1.35),
     tam: .05, nasceu: t, recuo: 0, lutando: false, morta: 0, pernas: new Map()
   };
-  // partículas convergem para o ponto onde a nova aranha surge
   for (let i = 0; i < 50; i++) {
     const a = sorteio(0, 6.28), d = sorteio(50, 130);
     faiscas.push({ x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d,
@@ -92,14 +91,12 @@ function explodir(x, y, n, forca) {
 
 const adulta = (s, t) => !s.morta && t - s.nasceu > 1.5;
 
-// a maior aranha adulta é o alvo de todas as outras
 function maiorAranha(t) {
   return aranhas.filter(a => adulta(a, t)).sort((a, b) => b.vida - a.vida)[0];
 }
 
-// bolinhas verdes: uma nova a cada 12 s, e só a menor aranha consegue comer
 let verdes = [], proximaVerde = performance.now() / 1000 + 12;
-const NUTRICAO = 21 * .7; // enche até 70% da alimentação máxima
+const NUTRICAO = 21 * .7;
 
 function menorAranha(t) {
   return aranhas.filter(a => adulta(a, t)).sort((a, b) => a.vida - b.vida)[0];
@@ -112,7 +109,7 @@ function bolinhasVerdes(t) {
   }
   const menor = menorAranha(t);
   verdes = verdes.filter(v => {
-    v.x = Math.min(v.x, L - 30); v.y = Math.min(v.y, A - 30); // caso a tela gire
+    v.x = Math.min(v.x, L - 30); v.y = Math.min(v.y, A - 30);
     if (menor && Math.hypot(v.x - menor.x, v.y - menor.y) < 22 + visual(menor.tam) * 6) {
       menor.vida = Math.max(menor.vida, NUTRICAO);
       explodir(v.x, v.y, 50, 240);
@@ -134,7 +131,6 @@ function mover(s, t, dt) {
     return;
   }
   const chefe = maiorAranha(t);
-  // caça a rival mais próxima; o mouse ou o dedo atrai quem não está recuando
   let rival = null, dr = 1e9;
   for (const o of aranhas) {
     const d = Math.hypot(o.x - s.x, o.y - s.y);
@@ -144,16 +140,17 @@ function mover(s, t, dt) {
   let ay = A / 2 + Math.cos(t * .53 + s.fase * 2) * A * .32;
   if (rival) { ax = rival.x; ay = rival.y; }
   if (t - alvo.ultimo < 2 && (s === chefe || !rival)) { ax = alvo.x; ay = alvo.y; }
-  // a bolinha verde é prioridade de todas
   const isca = [...verdes].sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
   if (isca) { ax = isca.x; ay = isca.y; }
   let dx = ax - s.x, dy = ay - s.y;
   const d = Math.hypot(dx, dy) || 1;
   const sentido = t < s.recuo ? -1 : 1;
-  // ziguezague para o andar parecer vivo
   const giro = Math.sin(t * 3 + s.fase) * (isca ? .25 : .7);
   const c = Math.cos(giro), n = Math.sin(giro);
-  const v = (sentido < 0 ? 220 : isca ? (s === menorAranha(t) ? 260 : 150) : Math.min(d * 2, 150)) * (adulta(s, t) ? 1 : .15);
+
+  // Velocidade geral reduzida em aproximadamente 40%
+  const v = (sentido < 0 ? 132 : isca ? (s === menorAranha(t) ? 156 : 90) : Math.min(d * 1.2, 90)) * (adulta(s, t) ? 1 : .15);
+
   const k = Math.min(1, dt * (t < s.recuo ? 2 : 4));
   s.vx += ((dx * c - dy * n) / d * v * sentido - s.vx) * k;
   s.vy += ((dx * n + dy * c) / d * v * sentido - s.vy) * k;
@@ -170,12 +167,10 @@ function brigar(t, dt) {
       if ((a !== chefe && b !== chefe) || !adulta(a, t) || !adulta(b, t) || t < a.recuo || t < b.recuo) continue;
       if (Math.hypot(a.x - b.x, a.y - b.y) > alcance * .7) continue;
       a.lutando = b.lutando = true;
-      // o golpe é proporcional ao tamanho de quem bate (tamanho 2 = força normal)
       const golpeA = presa(a, t) ? .001 : a.forca * a.vida / 2 * (presa(b, t) && b.tipo === 'gelo' ? 2 : 1);
       const golpeB = presa(b, t) ? .001 : b.forca * b.vida / 2 * (presa(a, t) && a.tipo === 'gelo' ? 2 : 1);
-      a.vida -= golpeB * dt * .736; // .32 + 130%
+      a.vida -= golpeB * dt * .736;
       b.vida -= golpeA * dt * .736;
-      // botes entre as duas
       ctx.strokeStyle = 'rgba(255,90,70,.8)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -187,7 +182,6 @@ function brigar(t, dt) {
       if (Math.random() < dt * 25) explodir((a.x + b.x) / 2, (a.y + b.y) / 2, 3, 160);
       if (Math.random() < dt * 1.3) {
         a.recuo = b.recuo = t + sorteio(.4, .9);
-        // no fim do bote, o golpe mais forte arremessa a outra mais longe
         const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
         const emB = Math.min(900, 150 * golpeA / golpeB), emA = Math.min(900, 150 * golpeB / golpeA);
         b.vx = ux * emB; b.vy = uy * emB;
@@ -199,9 +193,7 @@ function brigar(t, dt) {
 
 let impactos = [];
 
-// forca: 1 = golpe comum; quanto maior, mais anéis, rachaduras e tremor
 function impacto(x, y, t, forca, tom, morte) {
-  
   impactos.push({ x, y, t, forca: Math.min(4, forca), tom, morte,
     riscos: Array.from({ length: morte ? 18 : 9 }, () => [sorteio(0, 6.28), sorteio(.5, 1.3)]) });
 }
@@ -210,17 +202,15 @@ function efeitosImpacto(t) {
   let tremor = 0;
   impactos = impactos.filter(i => t - i.t < (i.morte ? 1.3 : .5));
   for (const i of impactos) {
-    if (i.morte) continue; // a morte só tem faíscas e a distorção do fundo
+    if (i.morte) continue;
     const q = (t - i.t) / (i.morte ? 1.3 : .5), sai = 1 - (1 - q) ** 3, tam = 40 + i.forca * 30;
     tremor = Math.max(tremor, i.forca * 4 * Math.max(0, 1 - q * 2.5));
     ctx.strokeStyle = ctx.fillStyle = i.tom;
     ctx.globalAlpha = 1 - q;
-    // ondas de choque
     for (let k = 0; k < (i.morte ? 3 : 1); k++) {
       ctx.lineWidth = (1 - q) * (6 - k);
       ctx.beginPath(); ctx.arc(i.x, i.y, sai * tam * (1.8 - k * .45), 0, 6.29); ctx.stroke();
     }
-    // estilhaços: na morte viram pedaços de perna girando
     ctx.lineWidth = i.morte ? 2 : 3 * (1 - q);
     ctx.beginPath();
     for (const [a, v] of i.riscos) {
@@ -229,7 +219,6 @@ function efeitosImpacto(t) {
       ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(giro) * 18 * v, y + Math.sin(giro) * 18 * v);
     }
     ctx.stroke();
-    // clarão curto no centro
     ctx.globalAlpha = Math.max(0, .7 - q * 4);
     bola(i.x, i.y, tam * .6);
     ctx.globalAlpha = 1;
@@ -240,10 +229,9 @@ function efeitosImpacto(t) {
 function viver(t, dt) {
   aranhas.forEach((s, i) => {
     if (s.morta) {
-      if (t > s.morta) aranhas[i] = Object.assign(criarAranha(t), { cor: i }); // surge do nada
+      if (t > s.morta) aranhas[i] = Object.assign(criarAranha(t), { cor: i });
       return;
     }
-    // nasce crescendo; depois o tamanho acompanha a vida
     s.tam += (s.vida * Math.min(1, (t - s.nasceu) / 1.5) - s.tam) * Math.min(1, dt * 6);
     if (s.vida < .4) {
       explodir(s.x, s.y, 180, 380);
@@ -254,17 +242,15 @@ function viver(t, dt) {
   });
 }
 
-// tamanho na tela: acima de 2.5 cresce mais devagar, para a gigante continuar com forma de aranha
 const visual = v => v <= 2.5 ? v : 2.5 + (v - 2.5) * .3;
 
-// cada vaga (0, 1, 2) tem uma cor: matiz, saturação, luz mínima e máxima
 const CORES = [
-  [0, 0, 28, 100],   // branca
-  [50, 100, 17, 78], // amarela
-  [185, 90, 18, 84], // ciano claro
-  [0, 100, 52, 56]   // vermelha (caçadora)
+  [0, 0, 28, 100],
+  [50, 100, 17, 78],
+  [185, 90, 18, 84],
+  [0, 100, 52, 56]
 ];
-// bem alimentada fica clara; machucada ou faminta fica escura
+
 function cor(s) {
   if (s.tipo === 'gelo' && presa(s, performance.now() / 1000)) return '#8fd3ff';
   const [h, sat, min, max] = CORES[s.cor];
@@ -279,12 +265,10 @@ function atualizarPernas(s, dt) {
     const d = Math.hypot(p.x - s.x, p.y - s.y);
     if (d < R * 1.4) p.brilho = Math.max(p.brilho, 1 - d / (R * 1.4));
     if (d < R) {
-      // prefere manter o ponto já agarrado, para a perna "pisar" firme
       perto.push([p, s.pernas.has(p) ? d * .6 : d, Math.atan2(p.y - s.y, p.x - s.x)]);
     }
   }
   perto.sort((a, b) => a[1] - b[1]);
-  // espalha as pernas em volta do corpo
   const escolhidos = new Set(), angulos = [];
   for (const [p, , ang] of perto) {
     if (escolhidos.size >= PERNAS) break;
@@ -310,8 +294,8 @@ function desenharAranha(s, t) {
     const py = s.y + (p.y - s.y) * estica;
     const dx = px - s.x, dy = py - s.y;
     const d = Math.hypot(dx, dy) || 1;
-    const nx = -dy / d, ny = dx / d; // perpendicular à perna
-    const lado = dx > 0 ? -1 : 1;    // joelho dobrado para cima
+    const nx = -dy / d, ny = dx / d;
+    const lado = dx > 0 ? -1 : 1;
     ctx.beginPath();
     for (let f = 0; f < FIOS; f++) {
       const a = f / FIOS * 6.28 + t * 2 + n;
@@ -342,7 +326,6 @@ addEventListener('pointermove', seguir);
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', ajustar);
 
-// poderes do mouse/dedo: mover atrai, clique rápido cria o sugador, segurar alimenta
 let toque = null;
 addEventListener('pointerdown', e => {
   toque = { x: e.clientX, y: e.clientY, t: performance.now() / 1000 };
@@ -354,7 +337,6 @@ addEventListener('pointerup', e => {
   toque = null;
 });
 
-// cada clique usa um poder, em revezamento: teia, raio, gelo
 const PODERES = ['🕸️ teia', '⚡ raio', '❄️ gelo'];
 let vez = 0, teias = [], efeitos = [];
 const presa = (a, t) => t < (a.preso || 0);
@@ -363,23 +345,21 @@ function prender(a, t, tempo, tipo) {
   a.preso = t + tempo; a.tipo = tipo; a.vx = a.vy = a.recuo = 0;
 }
 
-// o clique agora solta um ovo, que racha e libera aranhinhas contra a maior
 let ovo = null, filhotes = [];
 function tapa(x, y, t) {
-  if (vermelhas.length >= 3) return; // no máximo 3 caçadoras
+  // No máximo duas aranhas vermelhas
+  if (vermelhas.length >= 2) return;
   vermelhas.push({ x, y, vx: 0, vy: 0, vida: 2, tam: .1, cor: 3, pernas: new Map() });
   explodir(x, y, 60, 240);
 }
 
-// caçadora: fora do limite de três, não come e não é alimentada
 let vermelhas = [];
 function cacar(t, dt) {
   vermelhas = vermelhas.filter((v, n) => cacarUma(v, n, t, dt));
 }
 
-// devolve false quando a caçadora morre
 function cacarUma(v, n, t, dt) {
-  if (v.vida < .4) { // só some quando morre em batalha
+  if (v.vida < .4) {
     explodir(v.x, v.y, 100, 300);
     impacto(v.x, v.y, t, 2, '#ff3030', true);
     return false;
@@ -388,10 +368,13 @@ function cacarUma(v, n, t, dt) {
   if (fraca) {
     const lado = n * 2.094 + t * 2;
     const dx = fraca.x + Math.cos(lado) * 28 - v.x, dy = fraca.y + Math.sin(lado) * 28 - v.y, d = Math.hypot(dx, dy) || 1;
-    const vel = Math.min(d * 6, 420), k = Math.min(1, dt * 7); // bem mais rápida que as outras
+
+    // Velocidade das caçadoras reduzida em aproximadamente 40%
+    const vel = Math.min(d * 3.6, 252), k = Math.min(1, dt * 4.2);
+
     v.vx += (dx / d * vel - v.vx) * k; v.vy += (dy / d * vel - v.vy) * k;
     if (d < alcance * .6) {
-      fraca.vida -= v.vida / 2 * .736 * dt; // golpe igual ao de uma normal
+      fraca.vida -= v.vida / 2 * .736 * dt;
       ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 2;
       ctx.beginPath();
       for (let i = 0; i < 4; i++) {
@@ -402,7 +385,6 @@ function cacarUma(v, n, t, dt) {
       if (Math.random() < dt * 20) explodir(fraca.x, fraca.y, 3, 180);
     }
   }
-  // as outras revidam com o mesmo poder de batalha
   for (const a of aranhas)
     if (adulta(a, t) && !presa(a, t) && Math.hypot(a.x - v.x, a.y - v.y) < alcance * .7) {
       v.vida -= a.forca * a.vida / 2 * .736 * dt;
@@ -421,11 +403,11 @@ function cacarUma(v, n, t, dt) {
 
 function ninhada(t, dt) {
   if (ovo) {
-    const f = (t - ovo.t) / 1.5; // choca em 1,5 s
+    const f = (t - ovo.t) / 1.5;
     const x = ovo.x + Math.sin(t * 40) * f * 3, y = ovo.y;
     ctx.fillStyle = '#f3ead2';
     ctx.beginPath(); ctx.ellipse(x, y, 11, 15, 0, 0, 6.29); ctx.fill();
-    if (f > .5) { // rachadura
+    if (f > .5) {
       ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x - 11, y);
       for (let i = 1; i <= 6; i++) ctx.lineTo(x - 11 + i * 3.7, y + (i % 2 ? -4 : 3));
@@ -444,7 +426,6 @@ function ninhada(t, dt) {
   filhotes.forEach((f, n) => {
     let dist = 1e9;
     if (maior) {
-      // circulam devagar em volta da presa, sem encostar
       const a = t * 1.2 + n * 2.094, r = 55 + Math.sin(t * 2 + f.fase) * 15;
       const dx = maior.x + Math.cos(a) * r - f.x, dy = maior.y + Math.sin(a) * r - f.y;
       const k = Math.min(1, dt * 2);
@@ -454,7 +435,7 @@ function ninhada(t, dt) {
       dist = Math.hypot(maior.x - f.x, maior.y - f.y);
     }
     f.x += f.vx * dt; f.y += f.vy * dt;
-    if (dist < 110) { // sugando: o alimento sai da presa e entra no dementador
+    if (dist < 110) {
       maior.vida -= (.08 + maior.vida * .02) * dt;
       ctx.fillStyle = cor(maior);
       for (let i = 0; i < 6; i++) {
@@ -462,7 +443,6 @@ function ninhada(t, dt) {
         bola(maior.x + (f.x - maior.x) * q + onda, maior.y + (f.y - maior.y) * q - onda, 2.5 * (1 - q) + .5);
       }
     }
-    // rajadas em espiral e ondas de distorção se fechando no dementador
     const some = Math.min(1, f.fim - t);
     ctx.lineWidth = 1.2;
     for (let i = 0; i < 9; i++) {
@@ -480,7 +460,6 @@ function ninhada(t, dt) {
       }
       ctx.stroke();
     }
-    // manto esfarrapado, ondulando
     const y = f.y + Math.sin(t * 4 + f.fase) * 4;
     ctx.globalAlpha = Math.min(1, f.fim - t) * .85;
     ctx.fillStyle = '#b3121f';
@@ -491,17 +470,16 @@ function ninhada(t, dt) {
     for (let i = 0; i <= 6; i++)
       ctx.lineTo(f.x + 11 - i * 3.7 + Math.sin(t * 7 + i + f.fase) * 3, y + (i % 2 ? 10 : 22));
     ctx.fill();
-    ctx.fillStyle = '#000'; // capuz vazio
+    ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(f.x, y - 7, 4, 5, 0, 0, 6.29); ctx.fill();
     ctx.globalAlpha = 1;
   });
 }
 
-function poderesAntigos(x, y, t) { // teia, raio e gelo: desativados
+function poderesAntigos(x, y, t) {
   if (vez === 0) {
     teias.push({ x, y, fim: t + 8, pegas: new Set() });
   } else if (vez === 1) {
-    // o raio procura a aranha mais próxima do clique
     let alvoRaio = null, menor = 130;
     for (const a of aranhas) {
       const d = Math.hypot(a.x - x, a.y - y);
@@ -563,7 +541,6 @@ function poderes(t) {
       ctx.beginPath(); ctx.arc(e.x, e.y, 120 * Math.min(1, f * 3), 0, 6.29); ctx.stroke();
     }
   }
-  // bloco de gelo em volta de quem está congelada
   for (const a of aranhas)
     if (!a.morta && a.tipo === 'gelo' && presa(a, t)) {
       ctx.fillStyle = 'rgba(120,200,255,.22)';
@@ -595,7 +572,6 @@ function animar(agora) {
   viver(t, dt);
   aranhas.forEach(s => { if (!s.morta) { mover(s, t, dt); atualizarPernas(s, dt); } });
 
-  // cada bolinha pega a cor da aranha que mais pesa ali: grande e próxima
   const donas = aranhas.filter(a => !a.morta).map(a => ({ x: a.x, y: a.y, peso: visual(a.tam), cor: cor(a) }));
   for (const p of pontos) {
     let tinta = '#fff', maior = 0;
@@ -606,7 +582,6 @@ function animar(agora) {
     ctx.fillStyle = tinta;
     ctx.globalAlpha = .5 + p.brilho * .5;
     const tam = p.r + p.brilho * 1.6;
-    // vento: perto dos dementadores o espaço se curva, gira e é engolido
     let px = p.x, py = p.y, rx = 0, ry = 0;
     for (const f of filhotes) {
       const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy);
@@ -616,10 +591,9 @@ function animar(agora) {
       const c = Math.cos(giro), n = Math.sin(giro), k = 1 - forca * .55;
       px += f.x + (dx * c - dy * n) * k - p.x;
       py += f.y + (dx * n + dy * c) * k - p.y;
-      rx += (-dy - dx) / d * forca * 16; // rastro na direção do vento
+      rx += (-dy - dx) / d * forca * 16;
       ry += (dx - dy) / d * forca * 16;
     }
-    // morte: uma ondulação suave atravessa o fundo
     for (const i of impactos) {
       if (!i.morte) continue;
       const dx = p.x - i.x, dy = p.y - i.y, d = Math.hypot(dx, dy) || 1, q = (t - i.t) / 1.3;
@@ -650,7 +624,7 @@ function animar(agora) {
     f.x += f.vx * dt; f.y += f.vy * dt;
     f.vx *= 1 - dt * 1.8; f.vy = f.vy * (1 - dt * 1.8) + 60 * dt;
     ctx.globalAlpha = Math.min(1, f.v);
-    ctx.strokeStyle = f.v > .5 ? '#fff6d8' : '#ff9a3c'; // esfriam de branco para laranja
+    ctx.strokeStyle = f.v > .5 ? '#fff6d8' : '#ff9a3c';
     ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - f.vx * .045, f.y - f.vy * .045); ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';

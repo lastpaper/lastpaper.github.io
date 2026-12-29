@@ -1,901 +1,312 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A Dialética da Planificação: Do Cálculo Socialista à Cibernética</title>
-    <style>
-        :root {
-            --red: #fc354c;
-            --dark: #29221f;
-            --teal: #13747d;
-            --cyan: #0abfbc;
-            --cream: #fcf7c5;
-            --dark-rgb: 41, 34, 31;
-            --teal-rgb: 19, 116, 125;
-            --cyan-rgb: 10, 191, 188;
-            --red-rgb: 252, 53, 76;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Georgia', 'Times New Roman', serif;
-            background-color: var(--dark);
-            color: var(--cream);
-            line-height: 1.8;
-            overflow-x: hidden;
-        }
-
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: var(--dark); }
-        ::-webkit-scrollbar-thumb { background: var(--teal); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
-
-        /* ===== HERO ===== */
-        .hero {
-            position: relative;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            background: linear-gradient(160deg, var(--dark) 0%, #110d0b 50%, var(--teal) 150%);
-            overflow: hidden;
-        }
-
-        .hero-grid {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-image:
-                linear-gradient(rgba(10, 191, 188, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(10, 191, 188, 0.05) 1px, transparent 1px);
-            background-size: 50px 50px;
-            animation: gridMove 20s linear infinite;
-            z-index: 1;
-        }
-
-        @keyframes gridMove {
-            0% { transform: translate(0, 0); }
-            100% { transform: translate(50px, 50px); }
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 2;
-            max-width: 900px;
-            padding: 2rem;
-        }
-
-        .hero-tag {
-            display: inline-block;
-            font-family: 'Courier New', monospace;
-            font-size: 0.8rem;
-            color: var(--cyan);
-            border: 1px solid var(--cyan);
-            padding: 4px 12px;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            margin-bottom: 2rem;
-            background: rgba(var(--cyan-rgb), 0.1);
-        }
-
-        .hero h1 {
-            font-size: clamp(2.5rem, 6vw, 4.5rem);
-            font-weight: 700;
-            color: var(--cream);
-            line-height: 1.1;
-            margin-bottom: 1.5rem;
-            text-shadow: 0 0 30px rgba(var(--red-rgb), 0.3);
-        }
-
-        .hero h1 span {
-            color: var(--red);
-            display: block;
-            font-style: italic;
-        }
-
-        .hero-subtitle {
-            font-size: 1.2rem;
-            color: rgba(252, 247, 197, 0.7);
-            max-width: 700px;
-            margin: 0 auto 2.5rem;
-            font-style: italic;
-        }
-
-        .hero-math {
-            font-family: 'Courier New', monospace;
-            font-size: 1.5rem;
-            color: var(--cyan);
-            letter-spacing: 2px;
-            margin-top: 2rem;
-            opacity: 0.8;
-        }
-
-        /* ===== NAVIGATION ===== */
-        .nav-sticky {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background: rgba(var(--dark-rgb), 0.95);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--teal);
-            padding: 0 2rem;
-        }
-        .nav-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            overflow-x: auto;
-        }
-        .nav-brand {
-            font-family: 'Courier New', monospace;
-            color: var(--red);
-            font-weight: bold;
-            font-size: 0.9rem;
-            letter-spacing: 2px;
-            white-space: nowrap;
-            padding: 1rem 0;
-        }
-        .nav-links { display: flex; list-style: none; gap: 0; }
-        .nav-links a {
-            display: block;
-            padding: 1rem 1.2rem;
-            color: var(--cream);
-            text-decoration: none;
-            font-family: 'Arial', sans-serif;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            transition: all 0.3s;
-            white-space: nowrap;
-            border-bottom: 2px solid transparent;
-        }
-        .nav-links a:hover { color: var(--cyan); border-bottom-color: var(--cyan); }
-
-        /* ===== SECTIONS ===== */
-        .container { max-width: 1100px; margin: 0 auto; padding: 0 2rem; }
-        .section { padding: 6rem 0; }
-        .bg-alt { background: #1c1614; }
-
-        .section-header { text-align: center; margin-bottom: 4rem; }
-        .section-number {
-            font-family: 'Courier New', monospace;
-            font-size: 0.8rem;
-            color: var(--red);
-            letter-spacing: 4px;
-            text-transform: uppercase;
-        }
-        .section-title {
-            font-size: clamp(2rem, 4vw, 3rem);
-            color: var(--cream);
-            margin: 0.5rem 0 1rem;
-        }
-        .section-title em { color: var(--cyan); font-style: normal; }
-        .section-line { width: 60px; height: 3px; background: var(--red); margin: 0 auto; }
-
-        /* ===== TYPOGRAPHY & BLOCKS ===== */
-        .content-block { margin-bottom: 2.5rem; }
-        .content-block h3 {
-            font-size: 1.4rem;
-            color: var(--cyan);
-            margin-bottom: 1rem;
-            padding-left: 1rem;
-            border-left: 3px solid var(--red);
-        }
-        .content-block p {
-            color: rgba(252, 247, 197, 0.85);
-            font-size: 1.05rem;
-            margin-bottom: 1.2rem;
-            text-align: justify;
-        }
-
-        .quote-block {
-            position: relative;
-            background: rgba(var(--teal-rgb), 0.1);
-            border-left: 4px solid var(--cyan);
-            padding: 2rem;
-            margin: 3rem 0;
-            font-style: italic;
-        }
-        .quote-block::before {
-            content: '"';
-            position: absolute;
-            top: -20px; left: 10px;
-            font-size: 5rem;
-            color: var(--red);
-            opacity: 0.3;
-        }
-        .quote-block cite {
-            display: block;
-            margin-top: 1rem;
-            color: var(--cyan);
-            font-style: normal;
-            font-family: 'Arial', sans-serif;
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-        }
-
-        /* ===== DEBATE PANELS ===== */
-        .debate-grid {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            gap: 2rem;
-            margin: 3rem 0;
-            align-items: stretch;
-        }
-        .debate-card {
-            padding: 2rem;
-            border-radius: 8px;
-            border: 1px solid rgba(var(--teal-rgb), 0.3);
-        }
-        .debate-card.left { background: rgba(var(--red-rgb), 0.05); border-color: rgba(var(--red-rgb), 0.3); }
-        .debate-card.right { background: rgba(var(--cyan-rgb), 0.05); border-color: rgba(var(--cyan-rgb), 0.3); }
-        .debate-card h4 { font-size: 1.2rem; margin-bottom: 0.5rem; }
-        .debate-card.left h4 { color: var(--red); }
-        .debate-card.right h4 { color: var(--cyan); }
-        .debate-card .authors {
-            font-family: 'Courier New', monospace;
-            font-size: 0.8rem;
-            color: rgba(252, 247, 197, 0.5);
-            margin-bottom: 1rem;
-        }
-        .debate-card p { font-size: 0.95rem; color: rgba(252, 247, 197, 0.8); }
-        .debate-vs {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .vs-badge {
-            width: 60px; height: 60px;
-            border-radius: 50%;
-            background: var(--dark);
-            border: 2px solid var(--red);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Arial', sans-serif;
-            font-weight: 900;
-            color: var(--red);
-            box-shadow: 0 0 20px rgba(var(--red-rgb), 0.3);
-        }
-
-        /* ===== MATRIX / MATH DISPLAY ===== */
-        .math-block {
-            background: #110d0b;
-            border: 1px solid var(--teal);
-            border-radius: 8px;
-            padding: 3rem 2rem;
-            margin: 3rem 0;
-            text-align: center;
-            font-family: 'Courier New', monospace;
-            position: relative;
-            overflow: hidden;
-        }
-        .math-block::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 2px;
-            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-        }
-        .math-title {
-            color: var(--cyan);
-            font-size: 0.9rem;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 2rem;
-        }
-
-        .matrix-container {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            flex-wrap: wrap;
-            font-size: 1.2rem;
-            color: var(--cream);
-        }
-        .matrix {
-            display: inline-grid;
-            gap: 15px;
-            padding: 15px 25px;
-            position: relative;
-        }
-        .matrix.bracket-left { border-left: 3px solid var(--cyan); border-top: 3px solid var(--cyan); border-bottom: 3px solid var(--cyan); }
-        .matrix.bracket-right { border-right: 3px solid var(--cyan); border-top: 3px solid var(--cyan); border-bottom: 3px solid var(--cyan); }
-        .matrix.bracket-full { border: 3px solid var(--red); }
-
-        .m-2x2 { grid-template-columns: repeat(2, 1fr); }
-        .m-3x3 { grid-template-columns: repeat(3, 1fr); }
-        .m-1x3 { grid-template-columns: repeat(3, 1fr); }
-
-        .matrix span {
-            text-align: center;
-            min-width: 40px;
-        }
-        .math-op {
-            font-size: 1.5rem;
-            color: var(--red);
-            font-weight: bold;
-        }
-        .math-label {
-            display: block;
-            margin-top: 1.5rem;
-            color: rgba(252, 247, 197, 0.6);
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-        }
-
-        /* ===== CARDS GRID ===== */
-        .cards-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            margin-top: 3rem;
-        }
-        .card {
-            background: rgba(var(--teal-rgb), 0.08);
-            border: 1px solid rgba(var(--teal-rgb), 0.2);
-            border-radius: 8px;
-            padding: 2rem;
-            transition: all 0.4s;
-            position: relative;
-            overflow: hidden;
-        }
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 3px;
-            background: linear-gradient(90deg, var(--red), var(--cyan));
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.4s;
-        }
-        .card:hover::before { transform: scaleX(1); }
-        .card:hover { transform: translateY(-5px); border-color: var(--cyan); }
-        .card-icon { font-size: 2rem; margin-bottom: 1rem; }
-        .card h4 { color: var(--cream); font-size: 1.1rem; margin-bottom: 0.8rem; }
-        .card p { font-size: 0.9rem; color: rgba(252, 247, 197, 0.7); line-height: 1.6; }
-        .card .tag {
-            display: inline-block;
-            margin-top: 1rem;
-            padding: 4px 10px;
-            background: rgba(var(--red-rgb), 0.15);
-            color: var(--red);
-            font-family: 'Arial', sans-serif;
-            font-size: 0.7rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border-radius: 3px;
-        }
-
-        /* ===== TIMELINE ===== */
-        .timeline {
-            position: relative;
-            padding: 2rem 0;
-            margin: 3rem 0;
-        }
-        .timeline::before {
-            content: '';
-            position: absolute;
-            left: 50%;
-            top: 0; bottom: 0;
-            width: 2px;
-            background: linear-gradient(to bottom, var(--red), var(--teal), var(--cyan));
-            transform: translateX(-50%);
-        }
-        .tl-item {
-            position: relative;
-            width: 50%;
-            padding: 1.5rem 2.5rem;
-            margin-bottom: 2rem;
-        }
-        .tl-item:nth-child(odd) { left: 0; text-align: right; padding-right: 3.5rem; }
-        .tl-item:nth-child(even) { left: 50%; text-align: left; padding-left: 3.5rem; }
-        .tl-dot {
-            position: absolute;
-            top: 1.8rem;
-            width: 14px; height: 14px;
-            background: var(--red);
-            border: 3px solid var(--dark);
-            border-radius: 50%;
-            z-index: 2;
-            box-shadow: 0 0 10px rgba(var(--red-rgb), 0.5);
-        }
-        .tl-item:nth-child(odd) .tl-dot { right: -7px; }
-        .tl-item:nth-child(even) .tl-dot { left: -7px; }
-        .tl-year { font-family: 'Courier New', monospace; font-size: 1.4rem; color: var(--red); font-weight: bold; }
-        .tl-title { font-size: 1.1rem; color: var(--cyan); margin: 0.3rem 0; }
-        .tl-desc { font-size: 0.9rem; color: rgba(252, 247, 197, 0.7); }
-
-        /* ===== FOOTER ===== */
-        .footer {
-            background: #0a0807;
-            padding: 4rem 0 2rem;
-            text-align: center;
-            border-top: 2px solid var(--teal);
-        }
-        .footer-brand {
-            font-family: 'Courier New', monospace;
-            font-size: 1.2rem;
-            color: var(--red);
-            letter-spacing: 3px;
-            margin-bottom: 1rem;
-        }
-        .footer p { color: rgba(252, 247, 197, 0.4); font-size: 0.85rem; max-width: 600px; margin: 0 auto 1.5rem; }
-        .footer-line { width: 40px; height: 2px; background: var(--teal); margin: 1.5rem auto; }
-        .footer-copy { font-family: 'Arial', sans-serif; font-size: 0.7rem; color: rgba(252, 247, 197, 0.2); text-transform: uppercase; letter-spacing: 2px; }
-
-        /* ===== ANIMATIONS ===== */
-        .fade-in { opacity: 0; transform: translateY(30px); transition: all 0.8s ease; }
-        .fade-in.visible { opacity: 1; transform: translateY(0); }
-
-        /* ===== RESPONSIVE ===== */
-        @media (max-width: 900px) {
-            .debate-grid { grid-template-columns: 1fr; }
-            .debate-vs { margin: 1rem 0; }
-            .timeline::before { left: 20px; }
-            .tl-item { width: 100%; left: 0 !important; text-align: left !important; padding-left: 3.5rem !important; padding-right: 1rem !important; }
-            .tl-dot { left: 13px !important; right: auto !important; }
-            .matrix-container { flex-direction: column; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A briga das aranhas</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    touch-action: none; /* impede a página de rolar ao arrastar o dedo */
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #term {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: min(640px, calc(100% - 20px)); box-sizing: border-box; padding: 0 4px 4px;
+    background: #b0adbe; border: 1px solid #15131a; border-radius: 6px 6px 3px 3px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.8), 0 0 24px rgba(180,77,124,.35);
+    font: 14px "Noto Sans", "DejaVu Sans", system-ui, sans-serif; color: #111;
+    pointer-events: none; /* os cliques passam para as aranhas */
+  }
+  .titulo { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+  .titulo b { flex: 1; min-width: 0; text-align: center; color: #fff; background: #b44d7c;
+    border: 1px solid #6d2a48; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu { display: flex; gap: 12px; padding: 2px 4px 5px; overflow: hidden; white-space: nowrap; }
+  .tela { background: rgba(0,0,0,.9); color: #eee; padding: 8px 10px; line-height: 1.6;
+    font: bold clamp(12px, 3.5vw, 15px)/1.6 "DejaVu Sans Mono", "Ubuntu Mono", Menlo, Consolas, monospace; }
+  .u { color: #8ae234; } .d { color: #729fcf; } .c { color: #fce94f; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 0 2ch; margin: 4px 0; }
+  dt { color: #fce94f; } dd { margin: 0; font-weight: normal; }
+  .cursor { display: inline-block; width: 1ch; height: 1.1em; vertical-align: text-bottom;
+    background: #fff; animation: pisca 1s steps(1) infinite; }
+  @keyframes pisca { 50% { opacity: 0; } }
+</style>
 </head>
 <body>
+<canvas id="tela" aria-label="Três aranhas brigando"></canvas>
+<div id="term">
+  <div class="titulo"><span>▣ ⏏</span><b>Terminal - papel@think: ~/Downloads</b><span>_ □ ✕</span></div>
+  <div class="menu"><span>Arquivo</span><span>Editar</span><span>Ver</span><span>Terminal</span><span>Abas</span><span>Ajuda</span></div>
+  <div class="tela">
+    <span class="u">papel@think</span>:<span class="d">~/Downloads</span>$ ./aranhas --ajuda
+    <dl>
+      <dt>mover / arrastar</dt><dd>as aranhas seguem você</dd>
+      <dt>clique / toque</dt><dd>tapa: voam e encolhem</dd>
+      <dt>segurar</dt><dd>alimenta: elas crescem</dd>
+    </dl>
+    <span class="u">papel@think</span>:<span class="d">~/Downloads</span>$ <span class="cursor"></span>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('tela');
+const ctx = canvas.getContext('2d');
 
-    <!-- ===== HERO ===== -->
-    <section class="hero">
-        <div class="hero-grid"></div>
-        <div class="hero-content">
+// Ajustes: mexa aqui para mudar o visual
+const QTD_ARANHAS = 3;
+const PERNAS = 10;      // pontos que cada aranha agarra
+const FIOS = 6;         // fios que formam cada perna
 
-            <h1>A Dialética da <span>Planificação</span></h1>
-            <p class="hero-subtitle">
-                Da Anarquia do Mercado à Síntese Matricial: Uma Exegese Histórica e Epistemológica
-                do Cálculo Econômico Socialista, das Matrizes de Insumo-Produto ao Horizonte Cibernético.
-            </p>
-            <div class="hero-math">X = (I - A)<sup>-1</sup> Y</div>
-        </div>
-    </section>
+let L = 0, A = 0, alcance = 100, pontos = [], aranhas = [];
+const alvo = { x: 0, y: 0, ultimo: -1e9 };
+const sorteio = (a, b) => a + Math.random() * (b - a);
 
-    <!-- ===== NAV ===== -->
-    <nav class="nav-sticky">
-        <div class="nav-inner">
-            <div class="nav-brand">PLANIFICAÇÃO</div>
-            <ul class="nav-links">
-                <li><a href="#epistemologia">Epistemologia</a></li>
-                <li><a href="#historia">Gênese Histórica</a></li>
-                <li><a href="#debate">Debate do Cálculo</a></li>
-                <li><a href="#matriz">A Matriz MIP</a></li>
-                <li><a href="#contradicoes">Contradições</a></li>
-                <li><a href="#ciber">Ciber-Socialismo</a></li>
-            </ul>
-        </div>
-    </nav>
+function ajustar() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const nl = innerWidth, na = innerHeight;
+  // reaproveita os pontos quando a barra do navegador do celular muda de tamanho
+  const sx = L ? nl / L : 1, sy = A ? na / A : 1;
+  L = nl; A = na;
+  canvas.width = L * dpr; canvas.height = A * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  alcance = Math.max(75, Math.min(120, Math.min(L, A) * 0.2));
+  pontos.forEach(p => { p.x *= sx; p.y *= sy; });
+  const total = Math.round(Math.max(500, Math.min(2000, L * A / 600)));
+  while (pontos.length < total)
+    pontos.push({ x: sorteio(0, L), y: sorteio(0, A), r: sorteio(.3, 1), brilho: 0 });
+  pontos.length = total;
+}
 
-    <!-- ===== SECTION 1: EPISTEMOLOGIA ===== -->
-    <section class="section" id="epistemologia">
-        <div class="container">
-            <div class="section-header fade-in">
-                <div class="section-number">Capítulo I</div>
-                <h2 class="section-title">O Problema <em>Epistemológico</em></h2>
-                <div class="section-line"></div>
-            </div>
+let faiscas = [];
 
-            <div class="content-block fade-in">
-                <h3>Para Além da Economia Vulgar</h3>
-                <p>
-                    A economia política burguesa, em sua vertente neoclássica, trata o mercado como um estado natural
-                    e eterno, onde a "mão invisível" resolve, de forma automática e harmônica, o problema da alocação
-                    de recursos escassos. A planificação socialista, por sua vez, não é um mero "ajuste técnico",
-                    mas a expressão consciente da necessidade de superar a <strong>anarquia da produção</strong>
-                    capitalista. Como demonstrou Engels em sua crítica a Dühring, a força política (o Estado) não
-                    é a causa primária da economia, mas sim a expressão das relações de produção; a revolução
-                    proletária busca substituir o automatismo cego do valor pela <em>administração consciente das coisas</em>.
-                </p>
-                <p>
-                    O planejamento não é, portanto, a imposição arbitrária da vontade burocrática sobre a realidade,
-                    mas o reconhecimento das <strong>leis de proporção</strong> da reprodução social. A questão central
-                    que a história do século XX nos legou não é "se" é possível planejar, mas <em>como</em> capturar
-                    o metabolismo social em sua totalidade, superando as limitações informacionais e computacionais
-                    que assolaram as experiências do socialismo real.
-                </p>
-            </div>
+function criarAranha(t) {
+  const s = {
+    x: sorteio(L * .12, L * .88), y: sorteio(A * .12, A * .88), vx: 0, vy: 0,
+    fase: sorteio(0, 6.28), vida: sorteio(1.6, 2.3), forca: sorteio(.7, 1.35),
+    tam: .05, nasceu: t, recuo: 0, lutando: false, morta: 0, pernas: new Map()
+  };
+  // partículas convergem para o ponto onde a nova aranha surge
+  for (let i = 0; i < 50; i++) {
+    const a = sorteio(0, 6.28), d = sorteio(50, 130);
+    faiscas.push({ x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d,
+      vx: -Math.cos(a) * d, vy: -Math.sin(a) * d, v: 1 });
+  }
+  return s;
+}
 
-            <div class="quote-block fade-in">
-                <p>
-                    "A economia do tempo, e a repartição planejada do tempo de trabalho entre os distintos ramos
-                    da produção, acabam sempre sendo a primeira lei econômica sobre a base da produção coletiva."
-                </p>
-                <cite>— Karl Marx, Grundrisse (1857-1858)</cite>
-            </div>
+function explodir(x, y, n, forca) {
+  for (let i = 0; i < n; i++) {
+    const a = sorteio(0, 6.28), v = sorteio(20, forca);
+    faiscas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: sorteio(.4, 1) });
+  }
+}
 
-            <div class="content-block fade-in">
-              
-                <p>
-                    Antes de Hayek, Eugen Dühring tentou separar a produção da distribuição, alegando que a distribuição
-                    era ditada pela "violência" política, e não por leis econômicas. Engels, no <em>Anti-Dühring</em>,
-                    aniquila essa tese metafísica: a violência não cria valor, ela apenas protege relações de produção
-                    pré-existentes. No socialismo, a lei do valor deixa de regular a produção às cegas; o cálculo passa a ser feito
-                    diretamente em <strong>tempo de trabalho social</strong> e unidades físicas, superando a miopia monetária.
-                </p>
-            </div>
+const adulta = (s, t) => !s.morta && t - s.nasceu > 1.5;
 
-            <div class="quote-block fade-in">
-                <p>
-                    "A sociedade pode simplesmente calcular quantas horas de trabalho estão contidas numa máquina a vapor,
-                    num hectolitro de trigo da última colheita, em cem metros quadrados de tecido de determinada qualidade.
-                    [...] As pessoas resolvem tudo de maneira bem simples, sem a interveniência do tão aclamado 'valor'."
-                </p>
-                <cite>— Friedrich Engels, Anti-Dühring (1878)</cite>
-            </div>
+function mover(s, t, dt) {
+  // caça a rival mais próxima; o mouse ou o dedo atrai quem não está recuando
+  let rival = null, dr = 1e9;
+  for (const o of aranhas) {
+    const d = Math.hypot(o.x - s.x, o.y - s.y);
+    if (o !== s && adulta(o, t) && d < dr) { rival = o; dr = d; }
+  }
+  let ax = L / 2 + Math.sin(t * .37 + s.fase) * L * .35;
+  let ay = A / 2 + Math.cos(t * .53 + s.fase * 2) * A * .32;
+  if (rival) { ax = rival.x; ay = rival.y; }
+  if (t - alvo.ultimo < 2) { ax = alvo.x; ay = alvo.y; }
+  let dx = ax - s.x, dy = ay - s.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const sentido = t < s.recuo ? -1 : 1;
+  // ziguezague para o andar parecer vivo
+  const giro = Math.sin(t * 3 + s.fase) * .7;
+  const c = Math.cos(giro), n = Math.sin(giro);
+  const v = (sentido < 0 ? 220 : Math.min(d * 2, 150)) * (adulta(s, t) ? 1 : .15);
+  const k = Math.min(1, dt * (t < s.recuo ? 2 : 4));
+  s.vx += ((dx * c - dy * n) / d * v * sentido - s.vx) * k;
+  s.vy += ((dx * n + dy * c) / d * v * sentido - s.vy) * k;
+  s.x = Math.max(20, Math.min(L - 20, s.x + s.vx * dt));
+  s.y = Math.max(20, Math.min(A - 20, s.y + s.vy * dt));
+}
 
-            <div class="quote-block fade-in">
-                <p>
-                    "O governo sobre pessoas é substituído pela administração de coisas e pela condução de processos
-                    de produção. O Estado não é 'abolido', ele definha e morre. [...] A sociedade livre não pode
-                    utilizar ou tolerar nenhum 'Estado' entre ela e seus membros."
-                </p>
-                <cite>— Friedrich Engels, Anti-Dühring (1878)</cite>
-            </div>
-        </div>
-    </section>
-    <!-- ===== SECTION 2: HISTÓRIA ===== -->
-    <section class="section bg-alt" id="historia">
-        <div class="container">
-            <div class="section-header fade-in">
-                <div class="section-number">Capítulo II</div>
-                <h2 class="section-title">Gênese <em>Histórica</em> do Gosplan</h2>
-                <div class="section-line"></div>
-            </div>
+function brigar(t, dt) {
+  aranhas.forEach(s => s.lutando = false);
+  for (let i = 0; i < aranhas.length; i++)
+    for (let j = i + 1; j < aranhas.length; j++) {
+      const a = aranhas[i], b = aranhas[j];
+      if (!adulta(a, t) || !adulta(b, t) || t < a.recuo || t < b.recuo) continue;
+      if (Math.hypot(a.x - b.x, a.y - b.y) > alcance * .7) continue;
+      a.lutando = b.lutando = true;
+      a.vida -= b.forca * dt * .32;
+      b.vida -= a.forca * dt * .32;
+      // botes entre as duas
+      ctx.strokeStyle = 'rgba(255,90,70,.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let f = 0; f < 5; f++) {
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo((a.x + b.x) / 2 + sorteio(-30, 30), (a.y + b.y) / 2 + sorteio(-30, 30), b.x, b.y);
+      }
+      ctx.stroke();
+      if (Math.random() < dt * 25) explodir((a.x + b.x) / 2, (a.y + b.y) / 2, 3, 160);
+      if (Math.random() < dt * 1.3) a.recuo = b.recuo = t + sorteio(.4, .9);
+    }
+}
 
-            <div class="content-block fade-in">
-                <h3>Da NEP à Industrialização Forçada</h3>
-                <p>
-                    A transição soviética não ocorreu no vácuo. A Nova Política Econômica (NEP) representou um
-                    compromisso tático com a lei do valor, permitindo a reconstrução do tecido agrário. O grande
-                    debate dos anos 1920 — entre a "terpsícore equilibrada" de Bukharin (crescimento gradual via
-                    mercado interno) e a "acumulação primitiva socialista" de Preobrazhensky (transferência coercitiva
-                    do excedente agrário para a indústria pesada) — reflete as contradições reais de um país
-                    cercado e atrasado. A vitória da tese da industrialização acelerada (materializada nos Planos
-                    Quinquenais a partir de 1928) exigiu a criação de um aparato de planejamento massivo.
-                </p>
-            </div>
+function viver(t, dt) {
+  aranhas.forEach((s, i) => {
+    if (s.morta) {
+      if (t > s.morta) aranhas[i] = criarAranha(t); // surge do nada
+      return;
+    }
+    // nasce crescendo; depois o tamanho acompanha a vida
+    s.tam += (s.vida * Math.min(1, (t - s.nasceu) / 1.5) - s.tam) * Math.min(1, dt * 6);
+    if (s.vida < .4) {
+      explodir(s.x, s.y, 80, 220);
+      s.morta = t + sorteio(1.5, 3.5);
+      s.pernas.clear();
+    }
+  });
+}
 
-            <div class="timeline fade-in">
-                <div class="tl-item">
-                    <div class="tl-dot"></div>
-                    <div class="tl-year">1920</div>
-                    <div class="tl-title">Plano GOELRO</div>
-                    <div class="tl-desc">O primeiro plano de longo prazo. Strumilin e Krzhizhanovsky lançam as bases da eletrificação e do planejamento setorial.</div>
-                </div>
-                <div class="tl-item">
-                    <div class="tl-dot"></div>
-                    <div class="tl-year">1928</div>
-                    <div class="tl-title">Modelo de Fel'dman</div>
-                    <div class="tl-desc">Gregory Fel'dman publica seu modelo de dois setores, antecipando formalmente Harrod-Domar e demonstrando a necessidade de priorizar a indústria pesada (Setor I).</div>
-                </div>
-                <div class="tl-item">
-                    <div class="tl-dot"></div>
-                    <div class="tl-year">1939</div>
-                    <div class="tl-title">Kantorovich e a P.L.</div>
-                    <div class="tl-desc">Leonid Kantorovich desenvolve independentemente a Programação Linear e o conceito de "preços-sombra" (multiplicadores objetivamente determinados) para otimizar a produção.</div>
-                </div>
-                <div class="tl-item">
-                    <div class="tl-dot"></div>
-                    <div class="tl-year">1950s</div>
-                    <div class="tl-title">A Era da Cibernética</div>
-                    <div class="tl-desc">Nemchinov, Kantorovich e Novozhilov integram a MIP de Leontief com a otimização matemática. O projeto OGAS de Glushkov visava uma rede nacional de computação em tempo real.</div>
-                </div>
-            </div>
-        </div>
-    </section>
+function atualizarPernas(s, dt) {
+  const perto = [];
+  const R = alcance * (.3 + s.tam * .4);
+  for (const p of pontos) {
+    const d = Math.hypot(p.x - s.x, p.y - s.y);
+    if (d < R * 1.4) p.brilho = Math.max(p.brilho, 1 - d / (R * 1.4));
+    if (d < R) {
+      // prefere manter o ponto já agarrado, para a perna "pisar" firme
+      perto.push([p, s.pernas.has(p) ? d * .6 : d, Math.atan2(p.y - s.y, p.x - s.x)]);
+    }
+  }
+  perto.sort((a, b) => a[1] - b[1]);
+  // espalha as pernas em volta do corpo
+  const escolhidos = new Set(), angulos = [];
+  for (const [p, , ang] of perto) {
+    if (escolhidos.size >= PERNAS) break;
+    if (angulos.some(o => Math.abs(Math.atan2(Math.sin(ang - o), Math.cos(ang - o))) < .3)) continue;
+    escolhidos.add(p); angulos.push(ang);
+  }
+  escolhidos.forEach(p => { if (!s.pernas.has(p)) s.pernas.set(p, 0); });
+  for (const [p, n] of s.pernas) {
+    const novo = escolhidos.has(p) ? Math.min(1, n + dt * 7) : n - dt * 6;
+    if (novo <= 0 || !pontos.includes(p)) s.pernas.delete(p);
+    else s.pernas.set(p, novo);
+  }
+}
 
-    <!-- ===== SECTION 3: DEBATE DO CÁLCULO ===== -->
-    <section class="section" id="debate">
-        <div class="container">
-            <div class="section-header fade-in">
-                <div class="section-number">Capítulo III</div>
-                <h2 class="section-title">O Debate do <em>Cálculo Econômico</em></h2>
-                <div class="section-line"></div>
-            </div>
+function desenharAranha(s, t) {
+  ctx.lineWidth = .35 + s.tam * .3;
+  ctx.strokeStyle = s.lutando ? 'rgba(255,170,150,.7)' : 'rgba(255,255,255,.55)';
+  let n = 0;
+  for (const [p, estica] of s.pernas) {
+    n++;
+    const px = s.x + (p.x - s.x) * estica;
+    const py = s.y + (p.y - s.y) * estica;
+    const dx = px - s.x, dy = py - s.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const nx = -dy / d, ny = dx / d; // perpendicular à perna
+    const lado = dx > 0 ? -1 : 1;    // joelho dobrado para cima
+    ctx.beginPath();
+    for (let f = 0; f < FIOS; f++) {
+      const a = f / FIOS * 6.28 + t * 2 + n;
+      const onda = Math.sin(t * 9 + f * 1.7 + n) * 2;
+      const joelho = lado * d * .16 + onda + (f - FIOS / 2) * .9;
+      ctx.moveTo(s.x + Math.cos(a) * 4 * s.tam, s.y + Math.sin(a) * 4 * s.tam);
+      ctx.quadraticCurveTo(s.x + dx * .5 + nx * joelho, s.y + dy * .5 + ny * joelho, px, py);
+    }
+    ctx.stroke();
+    bola(px, py, (.6 + s.tam) * estica);
+  }
+  bola(s.x, s.y, 4 * s.tam);
+}
 
-            <div class="content-block fade-in">
-                <p>
-                    A questão da viabilidade do socialismo não foi apenas um problema prático, mas um intenso
-                    debate teórico que forçou o refinamento da matemática econômica. O cerne da disputa
-                    epistemológica residia na natureza da informação e do cálculo sob propriedades distintas.
-                </p>
-            </div>
+function bola(x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 6.29);
+  ctx.fill();
+}
 
-            <div class="debate-grid fade-in">
-                <div class="debate-card left">
-                    <h4>A Crítica Austríaca</h4>
-                    <div class="authors">L. von Mises · F. A. Hayek</div>
-                    <p>
-                        <strong>A Tese:</strong> Sem propriedade privada dos meios de produção, não há mercado de capitais;
-                        sem mercado, não há preços monetários; sem preços, é <em>logicamente impossível</em> realizar
-                        o cálculo econômico racional. Hayek adiciona o "problema do conhecimento": a informação
-                        é tácita, dispersa e local, impossível de ser agregada por um bureau central.
-                    </p>
-                </div>
-                <div class="debate-vs">
-                    <div class="vs-badge">VS</div>
-                </div>
-                <div class="debate-card right">
-                    <h4>A Síntese Matricial</h4>
-                    <div class="authors">O. Lange · L. Kantorovich · W. Leontief</div>
-                    <p>
-                        <strong>A Resposta:</strong> Lange propôs o "socialismo de mercado" (tâtonnement walrasiano).
-                        Contudo, a resposta definitiva veio da matemática: Kantorovich demonstrou que a alocação
-                        ótima pode ser resolvida via <em>Programação Linear</em> (preços-sombra). Leontief forneceu
-                        a ferramenta estrutural: a <em>Matriz Insumo-Produto</em>, provando que o metabolismo
-                        social pode ser mapeado e calculado fisicamente.
-                    </p>
-                </div>
-            </div>
+function seguir(e) {
+  alvo.x = e.clientX; alvo.y = e.clientY;
+  alvo.ultimo = performance.now() / 1000;
+}
+addEventListener('pointerdown', seguir);
+addEventListener('pointermove', seguir);
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('resize', ajustar);
 
-            <div class="content-block fade-in">
-                <h3>O Equívoco de Hayek e a Realidade das Corporações</h3>
-                <p>
-                    A crítica de Hayek pressupunha que apenas o mercado descentralizado poderia processar informação.
-                    No entanto, como a história contemporânea demonstra, as maiores corporações capitalistas
-                    (Walmart, Amazon, Alibaba) operam internamente como <strong>economias planificadas gigantescas</strong>,
-                    utilizando algoritmos, Big Data e matrizes de insumo-produto para alocar recursos globalmente.
-                    O que Hayek confundiu como "impossibilidade lógica" era, na verdade, uma <em>limitação computacional
-                    histórica</em> da época dos lápis e papel. A tecnologia moderna dissolve a objeção austríaca.
-                </p>
-            </div>
-        </div>
-    </section>
+// poderes do mouse/dedo: mover atrai, clique rápido dá tapa, segurar alimenta
+let toque = null;
+addEventListener('pointerdown', e => {
+  toque = { x: e.clientX, y: e.clientY, t: performance.now() / 1000 };
+});
+addEventListener('pointercancel', () => toque = null);
+addEventListener('pointerup', e => {
+  const agora = performance.now() / 1000;
+  if (toque && agora - toque.t < .25 && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 15) tapa(e.clientX, e.clientY, agora);
+  toque = null;
+});
 
-    <!-- ===== SECTION 4: A MATRIZ ===== -->
-    <section class="section bg-alt" id="matriz">
-        <div class="container">
-            <div class="section-header fade-in">
-                <div class="section-number">Capítulo IV</div>
-                <h2 class="section-title">A Matriz <em>Insumo-Produto</em> (MIP)</h2>
-                <div class="section-line"></div>
-            </div>
+function tapa(x, y, t) {
+  explodir(x, y, 40, 300);
+  for (const a of aranhas) {
+    const d = Math.hypot(a.x - x, a.y - y) || 1;
+    if (a.morta || d > 140) continue;
+    a.vx = (a.x - x) / d * 700; a.vy = (a.y - y) / d * 700; // sai voando
+    a.recuo = t + .6;
+    a.vida -= .3;
+  }
+}
 
-            <div class="content-block fade-in">
-                <h3>O Sistema Nervoso da Economia Planificada</h3>
-                <p>
-                    A análise de Insumo-Produto, desenvolvida por Wassily Leontief (com raízes nas tabelas de
-                    Quesnay e nos esquemas de reprodução de Marx), é a espinha dorsal do cálculo socialista.
-                    Ela mapeia as interdependências intersetoriais, permitindo calcular não apenas os custos
-                    diretos, mas os <strong>custos de trabalho integrados (verticais)</strong> de cada mercadoria,
-                    superando a miopia dos preços de mercado capitalistas que ocultam a exploração e as
-                    externalidades negativas (como a degradação ecológica).
-                </p>
-            </div>
+function alimentar(t, dt) {
+  if (!toque || t - toque.t < .25) return;
+  alvo.ultimo = t;
+  for (const a of aranhas)
+    if (!a.morta && Math.hypot(a.x - alvo.x, a.y - alvo.y) < 90) a.vida = Math.min(3.5, a.vida + dt * .9);
+  ctx.strokeStyle = '#d8ff5a'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(alvo.x, alvo.y, 40 + Math.sin(t * 8) * 6, 0, 6.29);
+  ctx.stroke();
+}
 
-            <div class="math-block fade-in">
-                <div class="math-title">Equação Fundamental de Leontief</div>
-                <div class="matrix-container">
-                    <!-- X -->
-                    <div class="matrix bracket-full m-3x1" style="grid-template-columns: 1fr;">
-                        <span>X<sub>1</sub></span>
-                        <span>X<sub>2</sub></span>
-                        <span>X<sub>3</sub></span>
-                    </div>
-                    <div class="math-op">=</div>
-                    <!-- A -->
-                    <div class="matrix bracket-left m-3x3">
-                        <span>a<sub>11</sub></span><span>a<sub>12</sub></span><span>a<sub>13</sub></span>
-                        <span>a<sub>21</sub></span><span>a<sub>22</sub></span><span>a<sub>23</sub></span>
-                        <span>a<sub>31</sub></span><span>a<sub>32</sub></span><span>a<sub>33</sub></span>
-                    </div>
-                    <div class="matrix bracket-right m-3x1" style="grid-template-columns: 1fr;">
-                        <span>X<sub>1</sub></span>
-                        <span>X<sub>2</sub></span>
-                        <span>X<sub>3</sub></span>
-                    </div>
-                    <div class="math-op">+</div>
-                    <!-- Y -->
-                    <div class="matrix bracket-full m-3x1" style="grid-template-columns: 1fr;">
-                        <span>Y<sub>1</sub></span>
-                        <span>Y<sub>2</sub></span>
-                        <span>Y<sub>3</sub></span>
-                    </div>
-                </div>
-                <div class="math-label">
-                    Onde <strong style="color:var(--cyan)">X</strong> = Produção Total &nbsp;|&nbsp;
-                    <strong style="color:var(--red)">A</strong> = Matriz Tecnológica (Coeficientes) &nbsp;|&nbsp;
-                    <strong style="color:var(--cream)">Y</strong> = Demanda Final
-                </div>
-                <br><br>
-                <div class="math-title" style="color: var(--red);">Solução via Inversão Matricial</div>
-                <div style="font-size: 1.8rem; color: var(--cream); margin-top: 1rem;">
-                    X = (I - A)<sup style="color:var(--cyan)">-1</sup> Y
-                </div>
-                <div class="math-label">
-                    A Matriz Inversa de Leontief <strong>(I - A)<sup>-1</sup></strong> revela os requisitos totais
-                    (diretos e indiretos) de toda a cadeia produtiva para satisfazer uma unidade de demanda final.
-                </div>
-            </div>
+let antes = performance.now();
+function animar(agora) {
+  const t = agora / 1000;
+  const dt = Math.min(.05, Math.max(0, (agora - antes) / 1000));
+  antes = agora;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, L, A);
+  ctx.fillStyle = '#fff';
 
-            <div class="cards-grid fade-in">
-                <div class="card">
-                    <div class="card-icon">⏱️</div>
-                    <h4>Cálculo em Espécie (In-Natura)</h4>
-                    <p>
-                        Ao contrário do capitalismo, que reduz tudo à forma-valor (dinheiro), a MIP permite
-                        o cálculo em unidades físicas e tempo de trabalho integrado, incorporando organicamente
-                        restrições ecológicas e limites biofísicos no próprio algoritmo de planejamento.
-                    </p>
-                    <span class="tag">CibCom · Cockshott</span>
-                </div>
-                <div class="card">
-                    <div class="card-icon">⚖️</div>
-                    <h4>Preços-Sombra e Otimização</h4>
-                    <p>
-                        Kantorovich demonstrou que a resolução de sistemas lineares complexos gera "multiplicadores"
-                        (preços-sombra) que indicam a escassez relativa real dos recursos, guiando o planejamento
-                        para a eficiência de Pareto sem a necessidade de mercados de capitais fictícios.
-                    </p>
-                    <span class="tag">Programação Linear</span>
-                </div>
-                <div class="card">
-                    <div class="card-icon">🌍</div>
-                    <h4>Metabolismo Socioecológico</h4>
-                    <p>
-                        A MIP pode ser expandida para incluir matrizes de emissões de carbono e extração de
-                        recursos, permitindo um "planejamento ecológico" onde a sustentabilidade não é uma
-                        "externalidade", mas uma restrição estrutural do modelo.
-                    </p>
-                    <span class="tag">Marx · Ruptura Metabólica</span>
-                </div>
-            </div>
-        </div>
-    </section>
+  pontos.forEach(p => p.brilho = Math.max(0, p.brilho - dt * 2));
+  viver(t, dt);
+  aranhas.forEach(s => { if (!s.morta) { mover(s, t, dt); atualizarPernas(s, dt); } });
 
-    <!-- ===== SECTION 5: CONTRADIÇÕES ===== -->
-    <section class="section" id="contradicoes">
-        <div class="container">
-            <div class="section-header fade-in">
-                <div class="section-number">Capítulo V</div>
-                <h2 class="section-title">As Contradições do <em>Socialismo Real</em></h2>
-                <div class="section-line"></div>
-            </div>
+  for (const p of pontos) {
+    ctx.globalAlpha = .3 + p.brilho * .7;
+    const tam = p.r + p.brilho * 1.6;
+    ctx.fillRect(p.x - tam / 2, p.y - tam / 2, tam, tam);
+  }
+  ctx.globalAlpha = 1;
+  aranhas.forEach(s => { if (!s.morta) desenharAranha(s, t); });
+  brigar(t, dt);
+  alimentar(t, dt);
+  ctx.fillStyle = '#fff';
+  faiscas = faiscas.filter(f => (f.v -= dt) > 0);
+  for (const f of faiscas) {
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    ctx.globalAlpha = f.v;
+    ctx.fillRect(f.x, f.y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animar);
+}
 
-            <div class="content-block fade-in">
-                <h3>Uma Análise Dialética e Não-Apologetica</h3>
-                <p>
-                    O colapso da URSS não foi a "prova" de que a planificação é impossível, mas a demonstração
-                    trágica dos limites do <em>burocratismo</em> e da falta de ferramentas computacionais adequadas
-                    no século XX. O planejamento soviético sofreu de falhas sistêmicas que a teoria marxista e
-                    a economia matemática contemporânea ajudam a desvendar:
-                </p>
-            </div>
-
-            <div class="cards-grid fade-in">
-                <div class="card">
-                    <div class="card-icon">📉</div>
-                    <h4>A "Restrição Orçamentária Mole"</h4>
-                    <p>
-                        Como analisou János Kornai, as empresas estatais não enfrentavam a falência, gerando
-                        uma demanda insaciável por insumos, levando à escassez crônica e à hoarding (acumulação
-                        de estoques ociosos). A falta de um mecanismo de feedback de demanda real foi fatal.
-                    </p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">🐌</div>
-                    <h4>O Gargalo Computacional</h4>
-                    <p>
-                        Tentar resolver uma matriz inversa de milhões de variáveis com a tecnologia dos anos 60-70
-                        era inviável. O Gosplan recorria a agregações grosseiras e métodos heurísticos ("lápis e papel"),
-                        o que gerava desalinhamentos entre a produção bruta e a demanda qualitativa dos consumidores.
-                    </p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">🏛️</div>
-                    <h4>O Problema da Informação e Democracia</h4>
-                    <p>
-                        A informação fluía de forma hierárquica e distorcida (diretores de fábricas ocultando
-                        capacidade ociosa ou superestimando necessidades). Sem democracia operária e sem
-                        mecanismos cibernéticos de feedback em tempo real, o plano tornava-se cego.
-                    </p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">💰</div>
-                    <h4>A Persistência da Forma-Valor</h4>
-                    <p>
-                        A URSS nunca aboliu totalmente o dinheiro e a forma-mercadoria, mantendo preços
-                        administrados arbitrariamente que não refletiam os custos reais de trabalho integrado,
-                        gerando mercados paralelos e distorções estruturais na alocação.
-                    </p>
-                </div>
-            </div>
-
-            <div class="quote-block fade-in">
-                <p>
-                    "A liberdade é o reconhecimento da necessidade... A primeira vez que a sociedade se torna
-                    consciente e senhora de suas próprias leis naturais." O planejamento não é a negação da
-                    dialética, mas a sua aplicação consciente ao metabolismo humano.
-                </p>
-                <cite>— Friedrich Engels, Anti-Dühring (1878)</cite>
-            </div>
-        </div>
-    </section>
-
-    <!-- ===== SECTION 6: CIBER-SOCIALISMO ===== -->
-    <section class="section bg-alt" id="ciber">
-        <div class="container">
-            <div class="section-header fade-in">
-                <div class="section-number">Capítulo VI</div>
-                <h2 class="section-title">O Horizonte <em>Ciber-Comunista</em></h2>
-                <div class="section-line"></div>
-            </div>
-
-            <div class="content-block fade-in">
-                <h3>Big Data, IA e a Superação do Mercado</h3>
-                <p>
-                    O que era utopia no século XIX e gargalo burocrático no século XX, torna-se viabilidade
-                    técnica no século XXI. A revolução das Tecnologias da Informação e Comunicação (TICs)
-                    altera radicalmente os termos do Debate do Cálculo. Algoritmos de Inteligência Artificial,
-                    redes neurais e processamento distribuído em tempo real permitem o que Viktor Glushkov
-                    sonhou com o projeto OGAS: um sistema nervoso digital para a economia.
-                </p>
-                <p>
-                    O <strong>Ciber-Comunismo</strong> (ou Socialismo de Algoritmos) propõe a substituição
-                    dos preços monetários por <em>certificados de trabalho</em> e cálculos em espécie,
-                    utilizando a MIP expandida para alocar recursos de forma democrática, transparente e
-                    ecologicamente sustentável. O mercado deixa de ser o único processador de informação
-                    para dar lugar a plataformas de planejamento participativo e otimização algorítmica.
-                </p>
-            </div>
-
-            <div class="math-block fade-in">
-                <div class="math-title">A Nova Fronteira da Otimização Não-Linear</div>
-                <div style="font-size: 1.2rem; color: var(--cream); margin-top: 1rem; text-align: left; max-width: 600px; margin-left: auto; margin-right: auto; line-height: 2;">
-                    <span style="color: var(--cyan);">max</span> f(X) <span style="color: var(--red);">|</span> Sujeito a:<br>
-                    <span style="color: var(--cream);">1.</span> (I - F(X))X ≥ Y &nbsp;&nbsp;<span style="color: rgba(252,247,197,0.5); font-size:0.9rem;">(Restrição Tecnológica Não-Linear)</span><br>
-                    <span style="color: var(--cream);">2.</span> E(X) ≤ Limite &nbsp;&nbsp;<span style="color: rgba(252,247,197,0.5); font-size:0.9rem;">(Restrição Ecológica / Emissões)</span><br>
-                    <span style="color: var(--cream);">3.</span> L(X) ≤ Horas Disponíveis &nbsp;&nbsp;<span style="color: rgba(252,247,197,0.5); font-size:0.9rem;">(Restrição de Trabalho Social)</span>
-                </div>
-                <div class="math-label">
-                    Onde a matriz tecnológica <strong>F(X)</strong> varia dinamicamente via Machine Learning,
-                    incorporando economias de escala e inovações em tempo real.
-                </div>
-            </div>
-
-            <div class="content-block fade-in">
-                <h3>Conclusão: A Práxis Transformadora</h3>
-                <p>
-                    A história da planificação não é a história de um fracasso, mas a de uma aprendizagem
-                    dolorosa e heroica. Das tabelas de Quesnay aos esquemas de Marx; de Strumilin e Fel'dman
-                    a Kantorovich e Leontief; das limitações do OGAS aos algoritmos contemporâneos de Cockshott
-                    e Dapprich. A economia política crítica nos ensina que o planejamento é a arte de
-                    transformar a necessidade cega em liberdade consciente. O futuro da humanidade, diante
-                    da crise climática e da desigualdade abissal do capital, exige que retomemos a ciência
-                    da planificação, não como um dogma, mas como uma ferramenta de emancipação.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    <!-- ===== FOOTER ===== -->
-    <footer class="footer">
-
-        <div class="footer-copy">
-            Economia Política Crítica · Materialismo Histórico · Cálculo Matricial · 2024
-        </div>
-    </footer>
-
-    <!-- ===== SCRIPT ===== -->
-    <script>
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
-
-        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
-    </script>
+ajustar();
+aranhas = Array.from({ length: QTD_ARANHAS }, () => criarAranha(performance.now() / 1000));
+requestAnimationFrame(animar);
+</script>
 </body>
 </html>

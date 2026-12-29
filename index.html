@@ -12,41 +12,28 @@
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   #term {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    width: min(640px, calc(100% - 20px)); box-sizing: border-box; padding: 0 4px 4px;
-    background: #b0adbe; border: 1px solid #15131a; border-radius: 6px 6px 3px 3px;
-    box-shadow: 0 10px 40px rgba(0,0,0,.8), 0 0 24px rgba(180,77,124,.35);
-    font: 14px "Noto Sans", "DejaVu Sans", system-ui, sans-serif; color: #111;
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 0 3px 3px; background: #b0adbe; border: 1px solid #15131a; border-radius: 5px 5px 3px 3px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.8);
     pointer-events: none; /* os cliques passam para as aranhas */
+    font: 12px/1.9 "DejaVu Sans Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
   }
-  .titulo { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
-  .titulo b { flex: 1; min-width: 0; text-align: center; color: #fff; background: #b44d7c;
-    border: 1px solid #6d2a48; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .menu { display: flex; gap: 12px; padding: 2px 4px 5px; overflow: hidden; white-space: nowrap; }
-  .tela { background: rgba(0,0,0,.9); color: #eee; padding: 8px 10px; line-height: 1.6;
-    font: bold clamp(12px, 3.5vw, 15px)/1.6 "DejaVu Sans Mono", "Ubuntu Mono", Menlo, Consolas, monospace; }
-  .u { color: #8ae234; } .d { color: #729fcf; } .c { color: #fce94f; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 0 2ch; margin: 4px 0; }
-  dt { color: #fce94f; } dd { margin: 0; font-weight: normal; }
-  .cursor { display: inline-block; width: 1ch; height: 1.1em; vertical-align: text-bottom;
-    background: #fff; animation: pisca 1s steps(1) infinite; }
-  @keyframes pisca { 50% { opacity: 0; } }
+  .titulo { display: flex; gap: 8px; color: #111; line-height: 1.6; padding: 2px 0; }
+  .titulo b { flex: 1; text-align: center; color: #fff; background: #b44d7c; border-radius: 3px; padding: 0 6px; }
+  .tela { background: rgba(0,0,0,.9); color: #eee; padding: 4px 10px; white-space: nowrap; }
+  .tela b { color: #8ae234; }
 </style>
 </head>
 <body>
 <canvas id="tela" aria-label="Três aranhas brigando"></canvas>
 <div id="term">
-  <div class="titulo"><span>▣ ⏏</span><b>Terminal - papel@think: ~/Downloads</b><span>_ □ ✕</span></div>
-  <div class="menu"><span>Arquivo</span><span>Editar</span><span>Ver</span><span>Terminal</span><span>Abas</span><span>Ajuda</span></div>
+  <div class="titulo"><b>como brincar</b><span>_ □ ✕</span></div>
   <div class="tela">
-    <span class="u">papel@think</span>:<span class="d">~/Downloads</span>$ ./aranhas --ajuda
-    <dl>
-      <dt>mover / arrastar</dt><dd>as aranhas seguem você</dd>
-      <dt>clique / toque</dt><dd>tapa: voam e encolhem</dd>
-      <dt>segurar</dt><dd>alimenta: elas crescem</dd>
-    </dl>
-    <span class="u">papel@think</span>:<span class="d">~/Downloads</span>$ <span class="cursor"></span>
+    🖱️ <b>Arraste</b> → elas seguem<br>
+    👋 <b>Clique</b> → tapa!<br>
+    🍖 <b>Segure</b> → elas crescem
   </div>
 </div>
 <script>

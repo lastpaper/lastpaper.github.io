@@ -31,9 +31,10 @@
 <div id="term">
   <div class="titulo"><b>como brincar</b><span>_ □ ✕</span></div>
   <div class="tela">
-    🖱️ <b>Arraste</b> → elas seguem<br>
+    🖱️ <b>Arraste</b> → a maior segue<br>
     👋 <b>Clique</b> → tapa!<br>
-    🍖 <b>Segure</b> → elas crescem
+    🍖 <b>Segure</b> → elas crescem<br>
+    🟢 <b>Bolinha</b> → só a menor come
   </div>
 </div>
 <script>
@@ -91,24 +92,63 @@ function explodir(x, y, n, forca) {
 
 const adulta = (s, t) => !s.morta && t - s.nasceu > 1.5;
 
+// a maior aranha adulta é o alvo de todas as outras
+function maiorAranha(t) {
+  return aranhas.filter(a => adulta(a, t)).sort((a, b) => b.vida - a.vida)[0];
+}
+
+// bolinhas verdes: uma nova a cada 15 s, e só a menor aranha consegue comer
+let verdes = [], proximaVerde = performance.now() / 1000 + 15;
+const NUTRICAO = 21 * .7; // enche até 70% da alimentação máxima
+
+function menorAranha(t) {
+  return aranhas.filter(a => adulta(a, t)).sort((a, b) => a.vida - b.vida)[0];
+}
+
+function bolinhasVerdes(t) {
+  if (t >= proximaVerde) {
+    if (verdes.length < 5) verdes.push({ x: sorteio(30, L - 30), y: sorteio(30, A * .75) });
+    proximaVerde = t + 15;
+  }
+  const menor = menorAranha(t);
+  verdes = verdes.filter(v => {
+    v.x = Math.min(v.x, L - 30); v.y = Math.min(v.y, A - 30); // caso a tela gire
+    if (menor && Math.hypot(v.x - menor.x, v.y - menor.y) < 22 + visual(menor.tam) * 6) {
+      menor.vida = Math.max(menor.vida, NUTRICAO);
+      explodir(v.x, v.y, 50, 240);
+      return false;
+    }
+    ctx.fillStyle = '#39ff14';
+    ctx.globalAlpha = .25;
+    bola(v.x, v.y, 15 + Math.sin(t * 5) * 4);
+    ctx.globalAlpha = 1;
+    bola(v.x, v.y, 7);
+    return true;
+  });
+}
+
 function mover(s, t, dt) {
+  const chefe = maiorAranha(t);
   // caça a rival mais próxima; o mouse ou o dedo atrai quem não está recuando
   let rival = null, dr = 1e9;
   for (const o of aranhas) {
     const d = Math.hypot(o.x - s.x, o.y - s.y);
-    if (o !== s && adulta(o, t) && d < dr) { rival = o; dr = d; }
+    if (o !== s && adulta(o, t) && (s === chefe || o === chefe) && d < dr) { rival = o; dr = d; }
   }
   let ax = L / 2 + Math.sin(t * .37 + s.fase) * L * .35;
   let ay = A / 2 + Math.cos(t * .53 + s.fase * 2) * A * .32;
   if (rival) { ax = rival.x; ay = rival.y; }
-  if (t - alvo.ultimo < 2) { ax = alvo.x; ay = alvo.y; }
+  if (t - alvo.ultimo < 2 && (s === chefe || !rival)) { ax = alvo.x; ay = alvo.y; }
+  // a bolinha verde é prioridade de todas
+  const isca = [...verdes].sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+  if (isca) { ax = isca.x; ay = isca.y; }
   let dx = ax - s.x, dy = ay - s.y;
   const d = Math.hypot(dx, dy) || 1;
   const sentido = t < s.recuo ? -1 : 1;
   // ziguezague para o andar parecer vivo
-  const giro = Math.sin(t * 3 + s.fase) * .7;
+  const giro = Math.sin(t * 3 + s.fase) * (isca ? .25 : .7);
   const c = Math.cos(giro), n = Math.sin(giro);
-  const v = (sentido < 0 ? 220 : Math.min(d * 2, 150)) * (adulta(s, t) ? 1 : .15);
+  const v = (sentido < 0 ? 220 : isca ? (s === menorAranha(t) ? 260 : 150) : Math.min(d * 2, 150)) * (adulta(s, t) ? 1 : .15);
   const k = Math.min(1, dt * (t < s.recuo ? 2 : 4));
   s.vx += ((dx * c - dy * n) / d * v * sentido - s.vx) * k;
   s.vy += ((dx * n + dy * c) / d * v * sentido - s.vy) * k;
@@ -118,14 +158,17 @@ function mover(s, t, dt) {
 
 function brigar(t, dt) {
   aranhas.forEach(s => s.lutando = false);
+  const chefe = maiorAranha(t);
   for (let i = 0; i < aranhas.length; i++)
     for (let j = i + 1; j < aranhas.length; j++) {
       const a = aranhas[i], b = aranhas[j];
-      if (!adulta(a, t) || !adulta(b, t) || t < a.recuo || t < b.recuo) continue;
+      if ((a !== chefe && b !== chefe) || !adulta(a, t) || !adulta(b, t) || t < a.recuo || t < b.recuo) continue;
       if (Math.hypot(a.x - b.x, a.y - b.y) > alcance * .7) continue;
       a.lutando = b.lutando = true;
-      a.vida -= b.forca * dt * .32;
-      b.vida -= a.forca * dt * .32;
+      // o golpe é proporcional ao tamanho de quem bate (tamanho 2 = força normal)
+      const golpeA = a.forca * a.vida / 2, golpeB = b.forca * b.vida / 2;
+      a.vida -= golpeB * dt * .32;
+      b.vida -= golpeA * dt * .32;
       // botes entre as duas
       ctx.strokeStyle = 'rgba(255,90,70,.8)';
       ctx.lineWidth = 1;
@@ -136,14 +179,22 @@ function brigar(t, dt) {
       }
       ctx.stroke();
       if (Math.random() < dt * 25) explodir((a.x + b.x) / 2, (a.y + b.y) / 2, 3, 160);
-      if (Math.random() < dt * 1.3) a.recuo = b.recuo = t + sorteio(.4, .9);
+      if (Math.random() < dt * 1.3) {
+        a.recuo = b.recuo = t + sorteio(.4, .9);
+        // no fim do bote, o golpe mais forte arremessa a outra mais longe
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+        const emB = Math.min(900, 150 * golpeA / golpeB), emA = Math.min(900, 150 * golpeB / golpeA);
+        b.vx = ux * emB; b.vy = uy * emB;
+        a.vx = -ux * emA; a.vy = -uy * emA;
+        explodir((a.x + b.x) / 2, (a.y + b.y) / 2, Math.round(Math.min(60, 8 * Math.max(golpeA, golpeB))), 260);
+      }
     }
 }
 
 function viver(t, dt) {
   aranhas.forEach((s, i) => {
     if (s.morta) {
-      if (t > s.morta) aranhas[i] = criarAranha(t); // surge do nada
+      if (t > s.morta) aranhas[i] = Object.assign(criarAranha(t), { cor: i }); // surge do nada
       return;
     }
     // nasce crescendo; depois o tamanho acompanha a vida
@@ -156,9 +207,25 @@ function viver(t, dt) {
   });
 }
 
+// tamanho na tela: acima de 2.5 cresce mais devagar, para a gigante continuar com forma de aranha
+const visual = v => v <= 2.5 ? v : 2.5 + (v - 2.5) * .3;
+
+// cada vaga (0, 1, 2) tem uma cor: matiz, saturação, luz mínima e máxima
+const CORES = [
+  [0, 0, 28, 100],   // branca
+  [50, 100, 17, 78], // amarela
+  [185, 90, 18, 84]  // ciano claro
+];
+// bem alimentada fica clara; machucada ou faminta fica escura
+function cor(s) {
+  const [h, sat, min, max] = CORES[s.cor];
+  const q = Math.max(0, Math.min(1, (s.vida - .4) / 3.1));
+  return `hsl(${h} ${sat}% ${min + (max - min) * q}%)`;
+}
+
 function atualizarPernas(s, dt) {
   const perto = [];
-  const R = alcance * (.3 + s.tam * .4);
+  const R = alcance * (.3 + visual(s.tam) * .4);
   for (const p of pontos) {
     const d = Math.hypot(p.x - s.x, p.y - s.y);
     if (d < R * 1.4) p.brilho = Math.max(p.brilho, 1 - d / (R * 1.4));
@@ -184,8 +251,9 @@ function atualizarPernas(s, dt) {
 }
 
 function desenharAranha(s, t) {
-  ctx.lineWidth = .35 + s.tam * .3;
-  ctx.strokeStyle = s.lutando ? 'rgba(255,170,150,.7)' : 'rgba(255,255,255,.55)';
+  ctx.lineWidth = .35 + visual(s.tam) * .3;
+  ctx.strokeStyle = ctx.fillStyle = cor(s);
+  ctx.globalAlpha = .75;
   let n = 0;
   for (const [p, estica] of s.pernas) {
     n++;
@@ -200,13 +268,14 @@ function desenharAranha(s, t) {
       const a = f / FIOS * 6.28 + t * 2 + n;
       const onda = Math.sin(t * 9 + f * 1.7 + n) * 2;
       const joelho = lado * d * .16 + onda + (f - FIOS / 2) * .9;
-      ctx.moveTo(s.x + Math.cos(a) * 4 * s.tam, s.y + Math.sin(a) * 4 * s.tam);
+      ctx.moveTo(s.x + Math.cos(a) * 4 * visual(s.tam), s.y + Math.sin(a) * 4 * visual(s.tam));
       ctx.quadraticCurveTo(s.x + dx * .5 + nx * joelho, s.y + dy * .5 + ny * joelho, px, py);
     }
     ctx.stroke();
-    bola(px, py, (.6 + s.tam) * estica);
+    bola(px, py, (.6 + visual(s.tam)) * estica);
   }
-  bola(s.x, s.y, 4 * s.tam);
+  bola(s.x, s.y, 4 * visual(s.tam));
+  ctx.globalAlpha = 1;
 }
 
 function bola(x, y, r) {
@@ -251,7 +320,7 @@ function alimentar(t, dt) {
   if (!toque || t - toque.t < .25) return;
   alvo.ultimo = t;
   for (const a of aranhas)
-    if (!a.morta && Math.hypot(a.x - alvo.x, a.y - alvo.y) < 90) a.vida = Math.min(3.5, a.vida + dt * .9);
+    if (!a.morta && Math.hypot(a.x - alvo.x, a.y - alvo.y) < 90) a.vida = Math.min(21, a.vida + dt * 5.4);
   ctx.strokeStyle = '#d8ff5a'; ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(alvo.x, alvo.y, 40 + Math.sin(t * 8) * 6, 0, 6.29);
@@ -271,8 +340,16 @@ function animar(agora) {
   viver(t, dt);
   aranhas.forEach(s => { if (!s.morta) { mover(s, t, dt); atualizarPernas(s, dt); } });
 
+  // cada bolinha pega a cor da aranha que mais pesa ali: grande e próxima
+  const donas = aranhas.filter(a => !a.morta).map(a => ({ x: a.x, y: a.y, peso: visual(a.tam), cor: cor(a) }));
   for (const p of pontos) {
-    ctx.globalAlpha = .3 + p.brilho * .7;
+    let tinta = '#fff', maior = 0;
+    for (const a of donas) {
+      const forca = a.peso / (Math.hypot(p.x - a.x, p.y - a.y) + 40);
+      if (forca > maior) { maior = forca; tinta = a.cor; }
+    }
+    ctx.fillStyle = tinta;
+    ctx.globalAlpha = .5 + p.brilho * .5;
     const tam = p.r + p.brilho * 1.6;
     ctx.fillRect(p.x - tam / 2, p.y - tam / 2, tam, tam);
   }
@@ -280,6 +357,7 @@ function animar(agora) {
   aranhas.forEach(s => { if (!s.morta) desenharAranha(s, t); });
   brigar(t, dt);
   alimentar(t, dt);
+  bolinhasVerdes(t);
   ctx.fillStyle = '#fff';
   faiscas = faiscas.filter(f => (f.v -= dt) > 0);
   for (const f of faiscas) {
@@ -292,7 +370,7 @@ function animar(agora) {
 }
 
 ajustar();
-aranhas = Array.from({ length: QTD_ARANHAS }, () => criarAranha(performance.now() / 1000));
+aranhas = Array.from({ length: QTD_ARANHAS }, (_, i) => Object.assign(criarAranha(performance.now() / 1000), { cor: i }));
 requestAnimationFrame(animar);
 </script>
 </body>

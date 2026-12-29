@@ -188,9 +188,6 @@ function brigar(t, dt) {
       if (Math.random() < dt * 1.3) {
         a.recuo = b.recuo = t + sorteio(.4, .9);
         // no fim do bote, o golpe mais forte arremessa a outra mais longe
-        // porrada forte: onda de choque e tremor
-        const pancada = Math.max(golpeA, golpeB);
-        if (pancada > 1.2) impacto((a.x + b.x) / 2, (a.y + b.y) / 2, t, pancada * .7, cor(golpeA > golpeB ? a : b));
         const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
         const emB = Math.min(900, 150 * golpeA / golpeB), emA = Math.min(900, 150 * golpeB / golpeA);
         b.vx = ux * emB; b.vy = uy * emB;

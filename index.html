@@ -167,11 +167,11 @@ function brigar(t, dt) {
       a.lutando = b.lutando = true;
       // o golpe é proporcional ao tamanho de quem bate (tamanho 2 = força normal)
       const golpeA = a.forca * a.vida / 2, golpeB = b.forca * b.vida / 2;
-      a.vida -= golpeB * dt * .32;
-      b.vida -= golpeA * dt * .32;
+      a.vida -= golpeB * dt * .736; // .32 + 130%
+      b.vida -= golpeA * dt * .736;
       // botes entre as duas
       ctx.strokeStyle = 'rgba(255,90,70,.8)';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       for (let f = 0; f < 5; f++) {
         ctx.moveTo(a.x, a.y);

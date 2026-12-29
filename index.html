@@ -32,7 +32,7 @@
   <div class="titulo"><b>como brincar</b><span>_ □ ✕</span></div>
   <div class="tela">
     🖱️ <b>Arraste</b> → a maior segue<br>
-    👋 <b>Clique</b> → tapa!<br>
+    👆 <b>Clique</b> → 🕷️ aranha caçadora<br>
     🍖 <b>Segure</b> → elas crescem<br>
     🟢 <b>Bolinha</b> → só a menor come
   </div>
@@ -97,8 +97,8 @@ function maiorAranha(t) {
   return aranhas.filter(a => adulta(a, t)).sort((a, b) => b.vida - a.vida)[0];
 }
 
-// bolinhas verdes: uma nova a cada 15 s, e só a menor aranha consegue comer
-let verdes = [], proximaVerde = performance.now() / 1000 + 15;
+// bolinhas verdes: uma nova a cada 12 s, e só a menor aranha consegue comer
+let verdes = [], proximaVerde = performance.now() / 1000 + 12;
 const NUTRICAO = 21 * .7; // enche até 70% da alimentação máxima
 
 function menorAranha(t) {
@@ -108,7 +108,7 @@ function menorAranha(t) {
 function bolinhasVerdes(t) {
   if (t >= proximaVerde) {
     if (verdes.length < 5) verdes.push({ x: sorteio(30, L - 30), y: sorteio(30, A * .75) });
-    proximaVerde = t + 15;
+    proximaVerde = t + 12;
   }
   const menor = menorAranha(t);
   verdes = verdes.filter(v => {
@@ -128,6 +128,11 @@ function bolinhasVerdes(t) {
 }
 
 function mover(s, t, dt) {
+  if (presa(s, t)) {
+    s.vx = s.vy = 0;
+    if (s.tipo === 'raio') { s.x += sorteio(-3, 3); s.y += sorteio(-3, 3); }
+    return;
+  }
   const chefe = maiorAranha(t);
   // caça a rival mais próxima; o mouse ou o dedo atrai quem não está recuando
   let rival = null, dr = 1e9;
@@ -166,7 +171,8 @@ function brigar(t, dt) {
       if (Math.hypot(a.x - b.x, a.y - b.y) > alcance * .7) continue;
       a.lutando = b.lutando = true;
       // o golpe é proporcional ao tamanho de quem bate (tamanho 2 = força normal)
-      const golpeA = a.forca * a.vida / 2, golpeB = b.forca * b.vida / 2;
+      const golpeA = presa(a, t) ? .001 : a.forca * a.vida / 2 * (presa(b, t) && b.tipo === 'gelo' ? 2 : 1);
+      const golpeB = presa(b, t) ? .001 : b.forca * b.vida / 2 * (presa(a, t) && a.tipo === 'gelo' ? 2 : 1);
       a.vida -= golpeB * dt * .736; // .32 + 130%
       b.vida -= golpeA * dt * .736;
       // botes entre as duas
@@ -182,6 +188,9 @@ function brigar(t, dt) {
       if (Math.random() < dt * 1.3) {
         a.recuo = b.recuo = t + sorteio(.4, .9);
         // no fim do bote, o golpe mais forte arremessa a outra mais longe
+        // porrada forte: onda de choque e tremor
+        const pancada = Math.max(golpeA, golpeB);
+        if (pancada > 1.2) impacto((a.x + b.x) / 2, (a.y + b.y) / 2, t, pancada * .7, cor(golpeA > golpeB ? a : b));
         const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
         const emB = Math.min(900, 150 * golpeA / golpeB), emA = Math.min(900, 150 * golpeB / golpeA);
         b.vx = ux * emB; b.vy = uy * emB;
@@ -189,6 +198,46 @@ function brigar(t, dt) {
         explodir((a.x + b.x) / 2, (a.y + b.y) / 2, Math.round(Math.min(60, 8 * Math.max(golpeA, golpeB))), 260);
       }
     }
+}
+
+let impactos = [];
+
+// forca: 1 = golpe comum; quanto maior, mais anéis, rachaduras e tremor
+function impacto(x, y, t, forca, tom, morte) {
+  
+  impactos.push({ x, y, t, forca: Math.min(4, forca), tom, morte,
+    riscos: Array.from({ length: morte ? 18 : 9 }, () => [sorteio(0, 6.28), sorteio(.5, 1.3)]) });
+}
+
+function efeitosImpacto(t) {
+  let tremor = 0;
+  impactos = impactos.filter(i => t - i.t < (i.morte ? 1.3 : .5));
+  for (const i of impactos) {
+    if (i.morte) continue; // a morte só tem faíscas e a distorção do fundo
+    const q = (t - i.t) / (i.morte ? 1.3 : .5), sai = 1 - (1 - q) ** 3, tam = 40 + i.forca * 30;
+    tremor = Math.max(tremor, i.forca * 4 * Math.max(0, 1 - q * 2.5));
+    ctx.strokeStyle = ctx.fillStyle = i.tom;
+    ctx.globalAlpha = 1 - q;
+    // ondas de choque
+    for (let k = 0; k < (i.morte ? 3 : 1); k++) {
+      ctx.lineWidth = (1 - q) * (6 - k);
+      ctx.beginPath(); ctx.arc(i.x, i.y, sai * tam * (1.8 - k * .45), 0, 6.29); ctx.stroke();
+    }
+    // estilhaços: na morte viram pedaços de perna girando
+    ctx.lineWidth = i.morte ? 2 : 3 * (1 - q);
+    ctx.beginPath();
+    for (const [a, v] of i.riscos) {
+      const d = sai * tam * v * (i.morte ? 2 : 1.4), x = i.x + Math.cos(a) * d, y = i.y + Math.sin(a) * d + (i.morte ? q * q * 90 : 0);
+      const giro = i.morte ? a + q * 9 * v : a;
+      ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(giro) * 18 * v, y + Math.sin(giro) * 18 * v);
+    }
+    ctx.stroke();
+    // clarão curto no centro
+    ctx.globalAlpha = Math.max(0, .7 - q * 4);
+    bola(i.x, i.y, tam * .6);
+    ctx.globalAlpha = 1;
+  }
+  canvas.style.transform = tremor ? `translate(${sorteio(-tremor, tremor)}px, ${sorteio(-tremor, tremor)}px)` : '';
 }
 
 function viver(t, dt) {
@@ -200,7 +249,8 @@ function viver(t, dt) {
     // nasce crescendo; depois o tamanho acompanha a vida
     s.tam += (s.vida * Math.min(1, (t - s.nasceu) / 1.5) - s.tam) * Math.min(1, dt * 6);
     if (s.vida < .4) {
-      explodir(s.x, s.y, 80, 220);
+      explodir(s.x, s.y, 180, 380);
+      impacto(s.x, s.y, t, 2 + visual(s.tam) * .5, `hsl(${CORES[s.cor][0]} ${CORES[s.cor][1]}% 75%)`, true);
       s.morta = t + sorteio(1.5, 3.5);
       s.pernas.clear();
     }
@@ -214,10 +264,12 @@ const visual = v => v <= 2.5 ? v : 2.5 + (v - 2.5) * .3;
 const CORES = [
   [0, 0, 28, 100],   // branca
   [50, 100, 17, 78], // amarela
-  [185, 90, 18, 84]  // ciano claro
+  [185, 90, 18, 84], // ciano claro
+  [0, 100, 52, 56]   // vermelha (caçadora)
 ];
 // bem alimentada fica clara; machucada ou faminta fica escura
 function cor(s) {
+  if (s.tipo === 'gelo' && presa(s, performance.now() / 1000)) return '#8fd3ff';
   const [h, sat, min, max] = CORES[s.cor];
   const q = Math.max(0, Math.min(1, (s.vida - .4) / 3.1));
   return `hsl(${h} ${sat}% ${min + (max - min) * q}%)`;
@@ -293,7 +345,7 @@ addEventListener('pointermove', seguir);
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', ajustar);
 
-// poderes do mouse/dedo: mover atrai, clique rápido dá tapa, segurar alimenta
+// poderes do mouse/dedo: mover atrai, clique rápido cria o sugador, segurar alimenta
 let toque = null;
 addEventListener('pointerdown', e => {
   toque = { x: e.clientX, y: e.clientY, t: performance.now() / 1000 };
@@ -305,15 +357,221 @@ addEventListener('pointerup', e => {
   toque = null;
 });
 
+// cada clique usa um poder, em revezamento: teia, raio, gelo
+const PODERES = ['🕸️ teia', '⚡ raio', '❄️ gelo'];
+let vez = 0, teias = [], efeitos = [];
+const presa = (a, t) => t < (a.preso || 0);
+
+function prender(a, t, tempo, tipo) {
+  a.preso = t + tempo; a.tipo = tipo; a.vx = a.vy = a.recuo = 0;
+}
+
+// o clique agora solta um ovo, que racha e libera aranhinhas contra a maior
+let ovo = null, filhotes = [];
 function tapa(x, y, t) {
-  explodir(x, y, 40, 300);
-  for (const a of aranhas) {
-    const d = Math.hypot(a.x - x, a.y - y) || 1;
-    if (a.morta || d > 140) continue;
-    a.vx = (a.x - x) / d * 700; a.vy = (a.y - y) / d * 700; // sai voando
-    a.recuo = t + .6;
-    a.vida -= .3;
+  if (vermelhas.length >= 3) return; // no máximo 3 caçadoras
+  vermelhas.push({ x, y, vx: 0, vy: 0, vida: 2, tam: .1, cor: 3, pernas: new Map() });
+  explodir(x, y, 60, 240);
+}
+
+// caçadora: fora do limite de três, não come e não é alimentada
+let vermelhas = [];
+function cacar(t, dt) {
+  vermelhas = vermelhas.filter((v, n) => cacarUma(v, n, t, dt));
+}
+
+// devolve false quando a caçadora morre
+function cacarUma(v, n, t, dt) {
+  if (v.vida < .4) { // só some quando morre em batalha
+    explodir(v.x, v.y, 100, 300);
+    impacto(v.x, v.y, t, 2, '#ff3030', true);
+    return false;
   }
+  const fraca = menorAranha(t);
+  if (fraca) {
+    const lado = n * 2.094 + t * 2;
+    const dx = fraca.x + Math.cos(lado) * 28 - v.x, dy = fraca.y + Math.sin(lado) * 28 - v.y, d = Math.hypot(dx, dy) || 1;
+    const vel = Math.min(d * 6, 420), k = Math.min(1, dt * 7); // bem mais rápida que as outras
+    v.vx += (dx / d * vel - v.vx) * k; v.vy += (dy / d * vel - v.vy) * k;
+    if (d < alcance * .6) {
+      fraca.vida -= v.vida / 2 * .736 * dt; // golpe igual ao de uma normal
+      ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        ctx.moveTo(v.x, v.y);
+        ctx.quadraticCurveTo((v.x + fraca.x) / 2 + sorteio(-30, 30), (v.y + fraca.y) / 2 + sorteio(-30, 30), fraca.x, fraca.y);
+      }
+      ctx.stroke();
+      if (Math.random() < dt * 20) explodir(fraca.x, fraca.y, 3, 180);
+    }
+  }
+  // as outras revidam com o mesmo poder de batalha
+  for (const a of aranhas)
+    if (adulta(a, t) && !presa(a, t) && Math.hypot(a.x - v.x, a.y - v.y) < alcance * .7) {
+      v.vida -= a.forca * a.vida / 2 * .736 * dt;
+      ctx.strokeStyle = cor(a); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo((a.x + v.x) / 2 + sorteio(-30, 30), (a.y + v.y) / 2 + sorteio(-30, 30), v.x, v.y);
+      ctx.stroke();
+      if (Math.random() < dt * 15) explodir(v.x, v.y, 3, 180);
+    }
+  v.x += v.vx * dt; v.y += v.vy * dt;
+  v.tam += (v.vida - v.tam) * Math.min(1, dt * 6);
+  atualizarPernas(v, dt);
+  desenharAranha(v, t);
+  return true;
+}
+
+function ninhada(t, dt) {
+  if (ovo) {
+    const f = (t - ovo.t) / 1.5; // choca em 1,5 s
+    const x = ovo.x + Math.sin(t * 40) * f * 3, y = ovo.y;
+    ctx.fillStyle = '#f3ead2';
+    ctx.beginPath(); ctx.ellipse(x, y, 11, 15, 0, 0, 6.29); ctx.fill();
+    if (f > .5) { // rachadura
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x - 11, y);
+      for (let i = 1; i <= 6; i++) ctx.lineTo(x - 11 + i * 3.7, y + (i % 2 ? -4 : 3));
+      ctx.stroke();
+    }
+    if (f >= 1) {
+      explodir(x, y, 40, 200);
+      filhotes = Array.from({ length: 3 }, (_, i) => ({
+        x, y, vx: Math.cos(i * 2.094) * 250, vy: Math.sin(i * 2.094) * 250, fim: t + 6, fase: sorteio(0, 6.28)
+      }));
+      ovo = null;
+    }
+  }
+  const maior = maiorAranha(t);
+  filhotes = filhotes.filter(f => t < f.fim);
+  filhotes.forEach((f, n) => {
+    let dist = 1e9;
+    if (maior) {
+      // circulam devagar em volta da presa, sem encostar
+      const a = t * 1.2 + n * 2.094, r = 55 + Math.sin(t * 2 + f.fase) * 15;
+      const dx = maior.x + Math.cos(a) * r - f.x, dy = maior.y + Math.sin(a) * r - f.y;
+      const k = Math.min(1, dt * 2);
+      f.vx += (dx * 3 - f.vx) * k; f.vy += (dy * 3 - f.vy) * k;
+      const v = Math.hypot(f.vx, f.vy);
+      if (v > 260) { f.vx *= 260 / v; f.vy *= 260 / v; }
+      dist = Math.hypot(maior.x - f.x, maior.y - f.y);
+    }
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    if (dist < 110) { // sugando: o alimento sai da presa e entra no dementador
+      maior.vida -= (.08 + maior.vida * .02) * dt;
+      ctx.fillStyle = cor(maior);
+      for (let i = 0; i < 6; i++) {
+        const q = (t * 1.3 + i / 6 + f.fase) % 1, onda = Math.sin(q * 6.28 + i) * 6;
+        bola(maior.x + (f.x - maior.x) * q + onda, maior.y + (f.y - maior.y) * q - onda, 2.5 * (1 - q) + .5);
+      }
+    }
+    // rajadas em espiral e ondas de distorção se fechando no dementador
+    const some = Math.min(1, f.fim - t);
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 9; i++) {
+      const q = (t * .9 + i / 9 + f.fase) % 1, raio = 130 * (1 - q) + 12, a = i * 2.4 + q * 4;
+      ctx.strokeStyle = `rgba(190,205,230,${q * .45 * some})`;
+      ctx.beginPath(); ctx.arc(f.x, f.y, raio, a, a + .5 + q); ctx.stroke();
+    }
+    for (let i = 0; i < 2; i++) {
+      const q = (t * .7 + i / 2) % 1;
+      ctx.strokeStyle = `rgba(255,70,90,${q * .25 * some})`;
+      ctx.beginPath();
+      for (let k = 0; k <= 30; k++) {
+        const a = k / 30 * 6.283, raio = (90 * (1 - q) + 10) * (1 + Math.sin(a * 5 + t * 8) * .08);
+        ctx.lineTo(f.x + Math.cos(a) * raio, f.y + Math.sin(a) * raio);
+      }
+      ctx.stroke();
+    }
+    // manto esfarrapado, ondulando
+    const y = f.y + Math.sin(t * 4 + f.fase) * 4;
+    ctx.globalAlpha = Math.min(1, f.fim - t) * .85;
+    ctx.fillStyle = '#b3121f';
+    ctx.beginPath();
+    ctx.moveTo(f.x - 9, y);
+    ctx.quadraticCurveTo(f.x - 9, y - 15, f.x, y - 15);
+    ctx.quadraticCurveTo(f.x + 9, y - 15, f.x + 9, y);
+    for (let i = 0; i <= 6; i++)
+      ctx.lineTo(f.x + 11 - i * 3.7 + Math.sin(t * 7 + i + f.fase) * 3, y + (i % 2 ? 10 : 22));
+    ctx.fill();
+    ctx.fillStyle = '#000'; // capuz vazio
+    ctx.beginPath(); ctx.ellipse(f.x, y - 7, 4, 5, 0, 0, 6.29); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+}
+
+function poderesAntigos(x, y, t) { // teia, raio e gelo: desativados
+  if (vez === 0) {
+    teias.push({ x, y, fim: t + 8, pegas: new Set() });
+  } else if (vez === 1) {
+    // o raio procura a aranha mais próxima do clique
+    let alvoRaio = null, menor = 130;
+    for (const a of aranhas) {
+      const d = Math.hypot(a.x - x, a.y - y);
+      if (!a.morta && d < menor) { alvoRaio = a; menor = d; }
+    }
+    if (alvoRaio) {
+      x = alvoRaio.x; y = alvoRaio.y;
+      alvoRaio.vida -= .7;
+      prender(alvoRaio, t, 1.8, 'raio');
+    }
+    const pts = [];
+    for (let i = 0; i <= 10; i++) pts.push([x + (i < 10 ? sorteio(-22, 22) : 0), y * i / 10]);
+    efeitos.push({ tipo: 'raio', pts, t });
+    explodir(x, y, 60, 320);
+  } else {
+    for (const a of aranhas)
+      if (!a.morta && Math.hypot(a.x - x, a.y - y) < 120) prender(a, t, 4, 'gelo');
+    efeitos.push({ tipo: 'gelo', x, y, t });
+  }
+  vez = (vez + 1) % 3;
+  document.getElementById('poder').textContent = PODERES[vez];
+}
+
+function poderes(t) {
+  teias = teias.filter(w => t < w.fim);
+  for (const w of teias) {
+    for (const a of aranhas)
+      if (adulta(a, t) && !w.pegas.has(a) && Math.hypot(a.x - w.x, a.y - w.y) < 60) {
+        w.pegas.add(a); prender(a, t, 3, 'teia');
+      }
+    ctx.strokeStyle = 'rgba(220,225,235,.6)'; ctx.lineWidth = 1;
+    ctx.globalAlpha = Math.min(1, w.fim - t);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = i * .628;
+      ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(a) * 70, w.y + Math.sin(a) * 70);
+      for (let k = 1; k <= 4; k++) {
+        const d = k * 15;
+        ctx.moveTo(w.x + Math.cos(a) * d, w.y + Math.sin(a) * d);
+        ctx.quadraticCurveTo(w.x + Math.cos(a + .314) * d * .8, w.y + Math.sin(a + .314) * d * .8,
+          w.x + Math.cos(a + .628) * d, w.y + Math.sin(a + .628) * d);
+      }
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  efeitos = efeitos.filter(e => t - e.t < (e.tipo === 'raio' ? .3 : .7));
+  for (const e of efeitos) {
+    const f = t - e.t;
+    if (e.tipo === 'raio') {
+      ctx.fillStyle = `rgba(200,220,255,${Math.max(0, .35 - f * 1.5)})`;
+      ctx.fillRect(0, 0, L, A);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      e.pts.forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = `rgba(120,200,255,${Math.max(0, 1 - f / .7)})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 120 * Math.min(1, f * 3), 0, 6.29); ctx.stroke();
+    }
+  }
+  // bloco de gelo em volta de quem está congelada
+  for (const a of aranhas)
+    if (!a.morta && a.tipo === 'gelo' && presa(a, t)) {
+      ctx.fillStyle = 'rgba(120,200,255,.22)';
+      bola(a.x, a.y, 25 + visual(a.tam) * 10);
+    }
 }
 
 function alimentar(t, dt) {
@@ -330,7 +588,7 @@ function alimentar(t, dt) {
 let antes = performance.now();
 function animar(agora) {
   const t = agora / 1000;
-  const dt = Math.min(.05, Math.max(0, (agora - antes) / 1000));
+  let dt = Math.min(.05, Math.max(0, (agora - antes) / 1000));
   antes = agora;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, L, A);
@@ -351,20 +609,54 @@ function animar(agora) {
     ctx.fillStyle = tinta;
     ctx.globalAlpha = .5 + p.brilho * .5;
     const tam = p.r + p.brilho * 1.6;
-    ctx.fillRect(p.x - tam / 2, p.y - tam / 2, tam, tam);
+    // vento: perto dos dementadores o espaço se curva, gira e é engolido
+    let px = p.x, py = p.y, rx = 0, ry = 0;
+    for (const f of filhotes) {
+      const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy);
+      if (d > 170 || d < 1) continue;
+      const forca = (1 - d / 170) ** 2 * Math.min(1, f.fim - t);
+      const giro = forca * 2.2 + Math.sin(t * 6 - d * .08) * forca * .5;
+      const c = Math.cos(giro), n = Math.sin(giro), k = 1 - forca * .55;
+      px += f.x + (dx * c - dy * n) * k - p.x;
+      py += f.y + (dx * n + dy * c) * k - p.y;
+      rx += (-dy - dx) / d * forca * 16; // rastro na direção do vento
+      ry += (dx - dy) / d * forca * 16;
+    }
+    // morte: uma ondulação suave atravessa o fundo
+    for (const i of impactos) {
+      if (!i.morte) continue;
+      const dx = p.x - i.x, dy = p.y - i.y, d = Math.hypot(dx, dy) || 1, q = (t - i.t) / 1.3;
+      const onda = Math.max(0, 1 - Math.abs(d - q * 260) / 70) * (1 - q);
+      px += (dx - dy) / d * onda * 16;
+      py += (dy + dx) / d * onda * 16;
+    }
+    ctx.fillRect(px - tam / 2, py - tam / 2, tam, tam);
+    if (rx || ry) {
+      ctx.strokeStyle = tinta; ctx.lineWidth = tam * .6;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - rx, py - ry); ctx.stroke();
+    }
   }
   ctx.globalAlpha = 1;
   aranhas.forEach(s => { if (!s.morta) desenharAranha(s, t); });
   brigar(t, dt);
   alimentar(t, dt);
+  poderes(t);
+  cacar(t, dt);
+  ninhada(t, dt);
+  efeitosImpacto(t);
   bolinhasVerdes(t);
   ctx.fillStyle = '#fff';
   faiscas = faiscas.filter(f => (f.v -= dt) > 0);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round'; ctx.lineWidth = 2;
   for (const f of faiscas) {
     f.x += f.vx * dt; f.y += f.vy * dt;
-    ctx.globalAlpha = f.v;
-    ctx.fillRect(f.x, f.y, 2, 2);
+    f.vx *= 1 - dt * 1.8; f.vy = f.vy * (1 - dt * 1.8) + 60 * dt;
+    ctx.globalAlpha = Math.min(1, f.v);
+    ctx.strokeStyle = f.v > .5 ? '#fff6d8' : '#ff9a3c'; // esfriam de branco para laranja
+    ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - f.vx * .045, f.y - f.vy * .045); ctx.stroke();
   }
+  ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   requestAnimationFrame(animar);
 }

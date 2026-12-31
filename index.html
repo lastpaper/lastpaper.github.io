@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aranhas Sandbox — 5 Entidades</title>
+<title>Aranhas Sandbox</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   canvas {
@@ -74,20 +74,16 @@
     <div class="secao">
       <div class="rotulo">Ação (Clique ou Segure)</div>
       <div class="grade">
-        <button class="btn-modo ativo" data-modo="pinca">🤏 Pinçar</button>
-        <button class="btn-modo" data-modo="comida">🟢 Comida</button>
-        <button class="btn-modo criatura" data-modo="sp-aranha" style="grid-column: span 2;">🕷️ + Aranha</button>
+        <button class="btn-modo ativo" data-modo="pinca" style="grid-column: span 2;">🤏 Pinçar</button>
       </div>
     </div>
 
     <div class="secao">
       <div class="rotulo">Invocar Entidade (Clique no mapa)</div>
-      <div class="grade-3">
-        <button class="btn-modo entidade" data-modo="sp-ninho">🥚 Ninho</button>
-        <button class="btn-modo entidade" data-modo="sp-centopeia">🐛 Verme</button>
-        <button class="btn-modo entidade" data-modo="sp-tesla">⚡ Tesla</button>
-        <button class="btn-modo entidade" data-modo="sp-parasita">👾 Parasita</button>
-        <button class="btn-modo entidade" data-modo="sp-esporos" style="grid-column: span 2;">🌿 Esporos</button>
+      <div class="grade">
+        <button class="btn-modo entidade" data-modo="sp-esporos">🌿 Esporos de comida</button>
+        <button class="btn-modo entidade" data-modo="sp-mal">☠️ Esporos do mal</button>
+        <button class="btn-modo entidade" data-modo="sp-centopeia" style="grid-column: span 2;">🐛 Verme</button>
       </div>
     </div>
 
@@ -101,7 +97,7 @@
         <input type="range" id="s-alcance" min="0.5" max="2" step="0.1" value="1">
       </div>
       <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#ccc;cursor:pointer;">
-        <input type="checkbox" id="chk-debug" checked> Mostrar barras de vida
+        <input type="checkbox" id="chk-debug"> Mostrar barras de vida
       </label>
       <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#ccc;cursor:pointer;">
         <input type="checkbox" id="chk-raio"> Mostrar raio de comida
@@ -125,7 +121,7 @@
   <div class="tela">
     🕷️ <b id="c-aranhas">3</b> |
     ✨ <b id="c-entidades">0</b> |
-    🐜 <b id="c-filhotes">0</b>
+    💣 <b id="c-filhotes">0</b>
   </div>
 </div>
 
@@ -146,10 +142,9 @@ let modoAtivo = 'pinca';
 let multVel = 1.0;
 let multAlcance = 1.0;
 let pausado = false;
-let debugVisual = true;
+let debugVisual = false;
 let verRaio = false;
 
-const MAX_ARANHAS = 12;
 const PERNAS = 10;
 const FIOS = 4;
 const VIDA_MAX = 21;
@@ -159,7 +154,7 @@ let L = 0, A = 0, alcanceBase = 100;
 let pontos = [], aranhas = [], entidades = [], miniAranhas = [];
 let verdes = [], faiscas = [];
 let toque = null, usado = null, presa = null;
-let chuvaTimer = 0, tempoSim = 0;
+let tempoSim = 0, relogioEsporo = 0;
 let ultX = 0, ultY = 0, velMouseX = 0, velMouseY = 0;
 
 const alvo = { x: 0, y: 0, ultimo: -1e9 };
@@ -202,7 +197,7 @@ document.getElementById('btn-limpar').addEventListener('click', () => {
   aranhas = aranhas.filter((_, i) => i < 3);
 });
 document.getElementById('btn-reset').addEventListener('click', () => {
-  verdes = []; entidades = []; miniAranhas = []; faiscas = []; presa = null;
+  verdes = []; entidades = []; miniAranhas = []; faiscas = []; presa = null; relogioEsporo = 0;
   aranhas = Array.from({ length: 3 }, (_, i) => criarAranha(tempoSim, { cor: i, respawn: true }));
 });
 
@@ -239,15 +234,11 @@ function criarAranha(t, opts = {}) {
 
 function criarEntidade(tipo, x, y) {
   const base = { tipo, x, y, vx: 0, vy: 0, vida: 30, maxVida: 30, timer: 0, raio: 24, recuo: 0 };
-  if (tipo === 'ninho') {
-    return { ...base, raio: 28, vida: 28, maxVida: 28, pulso: 0 };
+  if (tipo === 'mal') {
+    return { ...base, raio: 24, vida: 45, maxVida: 45, ang: sorteio(0, 6.28) };
   } else if (tipo === 'centopeia') {
     const segs = Array.from({ length: 12 }, (_, i) => ({ x: x - i * 15, y }));
-    return { ...base, raio: 14, vida: 22, maxVida: 22, segs, ang: sorteio(0, 6.28), cooldownBote: 0 };
-  } else if (tipo === 'tesla') {
-    return { ...base, raio: 22, vida: 24, maxVida: 24, carga: 0, flash: 0 };
-  } else if (tipo === 'parasita') {
-    return { ...base, raio: 12, vida: 14, maxVida: 14, nivel: 1, velBase: 135 };
+    return { ...base, raio: 14, vida: 60, maxVida: 60, segs, ang: sorteio(0, 6.28), cooldownBote: 0 };
   } else if (tipo === 'esporos') {
     return { ...base, raio: 24, vida: 60, maxVida: 60, ang: sorteio(0, 6.28) };
   }
@@ -307,36 +298,35 @@ function atualizarEntidades(t, dt) {
     const e = entidades[i];
     if (!pausado) e.timer += dt;
 
-    // 1. Rainha / Ninho
-    if (e.tipo === 'ninho') {
-      e.pulso = Math.sin(t * 3.5) * 4;
-      if (!pausado) {
-        if (e.timer >= 6 && miniAranhas.length < 6) {
+    // 1. Esporos do mal: lançam esporos teleguiados kamikaze
+    if (e.tipo === 'mal') {
+      if (!pausado && e !== presa) {
+        e.ang += (Math.random() - .5) * dt * 1.6;
+        e.x = Math.max(36, Math.min(L - 36, e.x + Math.cos(e.ang) * 26 * dt));
+        e.y = Math.max(36, Math.min(A - 36, e.y + Math.sin(e.ang) * 26 * dt));
+        if (e.timer >= 2.2 && vivas.length && miniAranhas.length < 18) {
           e.timer = 0;
-          const ang = sorteio(0, 6.28);
-          miniAranhas.push({
-            x: e.x + Math.cos(ang) * e.raio,
-            y: e.y + Math.sin(ang) * e.raio,
-            vx: Math.cos(ang) * 140,
-            vy: Math.sin(ang) * 140,
-            vida: 2
-          });
-          explodir(e.x + Math.cos(ang) * e.raio, e.y + Math.sin(ang) * e.raio, 10, 120, '#f472b6');
+          e.vida -= 1.2;
+          for (let q = 0; q < 3; q++) {
+            const a = e.ang + q * 2.09;
+            miniAranhas.push({ x: e.x, y: e.y, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, vida: 6 });
+          }
+          explodir(e.x, e.y, 16, 120, '#ff2a3c');
         }
       }
-      brilho(e.x, e.y, 56, '#ff4f9a');
-      ctx.strokeStyle = 'rgba(255,190,220,.45)'; ctx.lineWidth = 1;
-      for (let k = 0; k < 10; k++) {
-        const a = k * .628, b = a + .628, R = 34;
-        linha(e.x, e.y, e.x, e.y, e.x + Math.cos(a) * R, e.y + Math.sin(a) * R);
-        linha(e.x + Math.cos(a) * R, e.y + Math.sin(a) * R, e.x + Math.cos(a + .314) * 22, e.y + Math.sin(a + .314) * 22, e.x + Math.cos(b) * R, e.y + Math.sin(b) * R);
+      brilho(e.x, e.y, 52, '#ff1f3d');
+      ctx.fillStyle = '#7f0f1f';
+      for (let k = 0; k < 9; k++) { // espinhos
+        const a = k * .698 - t * .5, r = 30 + Math.sin(t * 6 + k) * 4;
+        ctx.beginPath();
+        ctx.moveTo(e.x + Math.cos(a - .25) * 12, e.y + Math.sin(a - .25) * 12);
+        ctx.lineTo(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r);
+        ctx.lineTo(e.x + Math.cos(a + .25) * 12, e.y + Math.sin(a + .25) * 12);
+        ctx.fill();
       }
-      [[0, -8], [-9, 5], [9, 5], [0, 3]].forEach(([dx, dy], k) => {
-        const s = 1 + Math.sin(t * 4 + k * 1.7) * .08;
-        ctx.fillStyle = '#f9a8d4'; elipse(e.x + dx, e.y + dy, 7 * s, 9 * s, 0);
-        ctx.fillStyle = '#fff'; bola(e.x + dx - 2, e.y + dy - 3, 1.8);
-      });
-      if (debugVisual) desenharBarraVida(e.x, e.y - 44, 52, e.vida, e.maxVida, '#f9a8d4');
+      ctx.fillStyle = '#2a0308'; bola(e.x, e.y, 15);
+      ctx.fillStyle = '#ff3b4e'; bola(e.x, e.y, 7 + Math.sin(t * 8) * 2);
+      if (debugVisual) desenharBarraVida(e.x, e.y - 40, 44, e.vida, e.maxVida, '#fca5a5');
     }
 
     // 2. Centopeia / Verme Segmentado
@@ -358,11 +348,19 @@ function atualizarEntidades(t, dt) {
         if (cab.y < 24 || cab.y > A - 24) { e.ang = -e.ang; cab.y = Math.max(24, Math.min(A - 24, cab.y)); }
         e.x = cab.x; e.y = cab.y;
 
-        if (alvoA && menorD < e.raio + 16 && e.cooldownBote <= 0) {
-          alvoA.vida -= 0.35;
+        // o corpo inteiro machuca quem encosta
+        for (const a of vivas)
+          if (adulta(a, t) && e.segs.some(g => Math.hypot(a.x - g.x, a.y - g.y) < 20 + visual(a.tam) * 4)) {
+            a.vida -= 0.5 * dt;
+            if (Math.random() < dt * 10) explodir(a.x, a.y, 3, 140, '#fb923c');
+          }
+
+        // e a cabeça dá o bote
+        if (alvoA && menorD < e.raio + 20 + visual(alvoA.tam) * 4 && e.cooldownBote <= 0) {
+          alvoA.vida -= 0.9;
           alvoA.vx += Math.cos(e.ang) * 280;
           alvoA.vy += Math.sin(e.ang) * 280;
-          e.cooldownBote = 2.8;
+          e.cooldownBote = 1.2;
           explodir(cab.x, cab.y, 12, 160, '#fb923c');
         }
       } else if (e === presa) {
@@ -391,90 +389,6 @@ function atualizarEntidades(t, dt) {
         }
       }
       if (debugVisual) desenharBarraVida(cab.x, cab.y - 22, 42, e.vida, e.maxVida, '#fdba74');
-    }
-
-    // 3. Torre / Obelisco Tesla
-    else if (e.tipo === 'tesla') {
-      if (!pausado) {
-        e.carga += dt * 17;
-        if (e.carga >= 100) {
-          e.carga = 0;
-          e.flash = 0.25;
-          for (const a of vivas) {
-            const dx = a.x - e.x, dy = a.y - e.y, d = Math.hypot(dx, dy) || 1;
-            if (d < 150) {
-              a.vx += (dx / d) * 260;
-              a.vy += (dy / d) * 260;
-              a.vida -= 0.25;
-              a.recuo = t + 0.5;
-            }
-          }
-          explodir(e.x, e.y, 26, 260, '#22d3ee');
-        }
-        if (e.flash > 0) e.flash -= dt;
-      }
-      brilho(e.x, e.y, 34 + e.carga * .2, '#22d3ee');
-      ctx.strokeStyle = 'rgba(103,232,249,.8)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(e.x, e.y, 23, -1.57, -1.57 + 6.28 * e.carga / 100); ctx.stroke();
-      ctx.fillStyle = e.flash > 0 ? '#fff' : '#0e7490';
-      ctx.beginPath(); ctx.moveTo(e.x, e.y - 19); ctx.lineTo(e.x + 10, e.y); ctx.lineTo(e.x, e.y + 19); ctx.lineTo(e.x - 10, e.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#cffafe'; bola(e.x, e.y, 3 + e.carga * .03);
-      ctx.lineWidth = 1;
-      for (let k = 0; k < 3; k++) {
-        const a = t * 2 + k * 2.09, x = e.x + Math.cos(a) * 23, y = e.y + Math.sin(a) * 23;
-        linha(e.x, e.y, (e.x + x) / 2 + Math.sin(t * 31 + k) * 8, (e.y + y) / 2 + Math.cos(t * 27 + k) * 8, x, y);
-        bola(x, y, 2.5);
-      }
-      if (e.flash > 0) {
-        ctx.globalAlpha = e.flash * 3; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(e.x, e.y, 150 * (1 - e.flash * 2), 0, 6.29); ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-      if (debugVisual) desenharBarraVida(e.x, e.y - 32, 46, e.vida, e.maxVida, '#67e8f9');
-    }
-
-    // 4. Parasita / Mimético
-    else if (e.tipo === 'parasita') {
-      if (!pausado && e !== presa) {
-        let alvoP = null, menorD = 1e9;
-        for (let ci = verdes.length - 1; ci >= 0; ci--) {
-          const v = verdes[ci];
-          const d = Math.hypot(v.x - e.x, v.y - e.y);
-          if (d < menorD) { menorD = d; alvoP = v; }
-          if (d < e.raio + 10) {
-            verdes.splice(ci, 1);
-            e.nivel = Math.min(2, e.nivel + 0.2);
-            e.vida = Math.min(e.maxVida, e.vida + 1.5);
-            explodir(e.x, e.y, 16, 150, '#c084fc');
-          }
-        }
-        if (!alvoP || menorD > 260) {
-          alvoP = vivas.reduce((f, a) => (!f || a.vida < f.vida) ? a : f, null);
-        }
-        if (alvoP) {
-          const dx = alvoP.x - e.x, dy = alvoP.y - e.y, d = Math.hypot(dx, dy) || 1;
-          const vel = e.velBase * (0.85 + e.nivel * 0.15);
-          e.vx += ((dx / d) * vel - e.vx) * dt * 4;
-          e.vy += ((dy / d) * vel - e.vy) * dt * 4;
-          if (alvoP.vida !== undefined && d < e.raio + 18) {
-            alvoP.vida -= 0.25 * e.nivel * dt;
-          }
-        }
-        e.x = Math.max(20, Math.min(L - 20, e.x + e.vx * dt));
-        e.y = Math.max(20, Math.min(A - 20, e.y + e.vy * dt));
-      }
-      const k = e.raio * (.85 + e.nivel * .15);
-      brilho(e.x, e.y, k * 2.6, '#a855f7');
-      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2;
-      for (let i = 0; i < 7; i++) {
-        const a = i * .9 + Math.sin(t * 2) * .2, w = Math.sin(t * 7 + i) * 7;
-        linha(e.x, e.y, e.x + Math.cos(a) * k * 1.5 - Math.sin(a) * w, e.y + Math.sin(a) * k * 1.5 + Math.cos(a) * w, e.x + Math.cos(a) * k * 2.1, e.y + Math.sin(a) * k * 2.1);
-      }
-      ctx.fillStyle = '#7e22ce'; elipse(e.x, e.y, k * (1 + Math.sin(t * 5) * .06), k * (1 - Math.sin(t * 5) * .06), 0);
-      const olho = Math.atan2(e.vy, e.vx);
-      ctx.fillStyle = '#f3e8ff'; bola(e.x, e.y, k * .5);
-      ctx.fillStyle = '#2e1065'; bola(e.x + Math.cos(olho) * k * .2, e.y + Math.sin(olho) * k * .2, k * .25);
-      if (debugVisual) desenharBarraVida(e.x, e.y - 24, 38, e.vida, e.maxVida, '#d8b4fe');
     }
 
     // 5. Árvore / Esfera de Esporos (buffada: perde menos vida e solta bem mais comida)
@@ -528,30 +442,37 @@ function atualizarEntidades(t, dt) {
     }
   }
 
-  // Mini-aranhas do Ninho
+  // Esporos kamikaze: teleguiados, explodem ao tocar uma aranha
   for (let m = miniAranhas.length - 1; m >= 0; m--) {
     const f = miniAranhas[m];
+    let bateu = false;
     if (!pausado) {
-      const alvoA = vivas.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
-      if (alvoA) {
-        const dx = alvoA.x - f.x, dy = alvoA.y - f.y, d = Math.hypot(dx, dy) || 1;
-        f.vx += ((dx / d) * 150 - f.vx) * dt * 5;
-        f.vy += ((dy / d) * 150 - f.vy) * dt * 5;
-        if (d < 18) {
-          alvoA.vida -= 0.2 * dt;
-          f.vida -= 1.5 * dt;
+      let presaM = null, menorD = 1e9;
+      for (const a of aranhas) {
+        const d = Math.hypot(a.x - f.x, a.y - f.y);
+        if (adulta(a, t) && d < menorD) { presaM = a; menorD = d; }
+      }
+      f.vida -= dt;
+      if (presaM) {
+        const dx = presaM.x - f.x, dy = presaM.y - f.y, d = menorD || 1, k = Math.min(1, dt * 3.5);
+        f.vx += (dx / d * 270 - f.vx) * k;
+        f.vy += (dy / d * 270 - f.vy) * k;
+        if (d < 10 + visual(presaM.tam) * 4) {
+          bateu = true;
+          presaM.vida -= .45;
+          presaM.vx += f.vx * 1.5; presaM.vy += f.vy * 1.5;
+          presaM.recuo = t + .25;
         }
       }
       f.x += f.vx * dt; f.y += f.vy * dt;
     }
-    ctx.strokeStyle = '#f9a8d4'; ctx.lineWidth = 1;
-    for (let k = 0; k < 6; k++) {
-      const a = (k < 3 ? -1 : 1) * (.7 + (k % 3) * .7) + Math.atan2(f.vy, f.vx), w = Math.sin(t * 18 + k * 2) * .25;
-      linha(f.x, f.y, f.x + Math.cos(a) * 7, f.y + Math.sin(a) * 7, f.x + Math.cos(a + w) * 10, f.y + Math.sin(a + w) * 10);
-    }
-    ctx.fillStyle = '#ff4f9a'; bola(f.x, f.y, 3.8);
-    if (f.vida <= 0) {
-      explodir(f.x, f.y, 8, 90, '#ff2a85');
+    const v = Math.hypot(f.vx, f.vy) || 1;
+    ctx.strokeStyle = 'rgba(255,60,80,.6)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - f.vx / v * 16, f.y - f.vy / v * 16); ctx.stroke();
+    ctx.fillStyle = '#ff2a3c'; bola(f.x, f.y, 4.5 + Math.sin(t * 20 + m));
+    ctx.fillStyle = '#fff'; bola(f.x, f.y, 1.5);
+    if (bateu || f.vida <= 0) {
+      explodir(f.x, f.y, bateu ? 22 : 6, bateu ? 240 : 80, '#ff5a3c');
       miniAranhas.splice(m, 1);
     }
   }
@@ -577,10 +498,7 @@ function bolinhasVerdes(t) {
 function invocarPorModo(x, y, t) {
   if (modoAtivo.startsWith('sp-')) {
     const tipo = modoAtivo.replace('sp-', '');
-    if (tipo === 'aranha') {
-      if (aranhas.length < MAX_ARANHAS)
-        aranhas.push(criarAranha(t, { x, y, cor: Math.floor(Math.random() * 3), respawn: false }));
-    } else if (entidades.length < 5 && !(tipo === 'esporos' && entidades.filter(e => e.tipo === 'esporos').length >= 2)) {
+    if (entidades.length < 5 && !(tipo === 'esporos' && entidades.filter(e => e.tipo === 'esporos').length >= 2)) {
       entidades.push(criarEntidade(tipo, x, y));
       explodir(x, y, 36, 200, '#a78bfa');
     }
@@ -605,14 +523,6 @@ function aplicarAcao(t, dt) {
       presa.vx = velMouseX * 0.7; presa.vy = velMouseY * 0.7;
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, 22, 0, 6.29); ctx.stroke();
-    }
-  } else if (modoAtivo === 'comida') {
-    chuvaTimer -= dt;
-    if (chuvaTimer <= 0 && verdes.length < 60) {
-      chuvaTimer = 0.16;
-      const a = sorteio(0, 6.28), r = sorteio(4, 50);
-      verdes.push({ x: Math.max(30, Math.min(L - 30, x + Math.cos(a) * r)),
-                    y: Math.max(30, Math.min(A - 30, y + Math.sin(a) * r)) });
     }
   } else if (modoAtivo.startsWith('sp-') && usado !== toque) {
     usado = toque;
@@ -640,26 +550,21 @@ function mover(s, t, dt) {
   }
   if (t < (s.fugaAte || 0)) {
     s.recuo = s.fugaAte; // não ataca enquanto foge
-    // busca a comida mais próxima em qualquer ponto do mapa
     let ux = 0, uy = 0, comida = null, menor = 1e9;
     for (const v of verdes) {
       const d = Math.hypot(v.x - s.x, v.y - s.y);
       if (d < menor) { menor = d; comida = v; }
     }
     if (comida) { ux = (comida.x - s.x) / (menor || 1); uy = (comida.y - s.y) / (menor || 1); }
-    // se afasta das outras aranhas
-    for (const o of aranhas) {
+    for (const o of aranhas) { // se afasta das outras
       if (o === s || o.morta) continue;
       const d = Math.hypot(s.x - o.x, s.y - o.y) || 1;
       if (d < 180) { const peso = (1 - d / 180) * 1.8; ux += (s.x - o.x) / d * peso; uy += (s.y - o.y) / d * peso; }
     }
-    if (!comida) { ux += Math.cos(t * 1.5 + s.fase) * .6; uy += Math.sin(t * 1.5 + s.fase) * .6; }
-    // afasta das bordas quando não há comida para buscar
     if (!comida) {
-      ux += Math.max(0, 1 - s.x / 120) - Math.max(0, 1 - (L - s.x) / 120);
-      uy += Math.max(0, 1 - s.y / 120) - Math.max(0, 1 - (A - s.y) / 120);
+      ux += Math.cos(t * 1.5 + s.fase) * .6 + Math.max(0, 1 - s.x / 120) - Math.max(0, 1 - (L - s.x) / 120);
+      uy += Math.sin(t * 1.5 + s.fase) * .6 + Math.max(0, 1 - s.y / 120) - Math.max(0, 1 - (A - s.y) / 120);
     }
-    // velocidade normal dela
     const vFuga = 160 * Math.max(.4, Math.min(2.5, 2 / Math.max(.5, visual(s.tam)))) * 1.6;
     const n = Math.hypot(ux, uy) || 1, k = Math.min(1, dt * 12);
     s.vx += (ux / n * vFuga - s.vx) * k; s.vy += (uy / n * vFuga - s.vy) * k;
@@ -672,7 +577,7 @@ function mover(s, t, dt) {
   let ay = A / 2 + Math.cos(t * .53 + s.fase * 2) * A * .32;
 
   const alvoHostil = entidades.filter(e => e.tipo !== 'esporos')
-    .sort((a, b) => (b.tipo === 'tesla') - (a.tipo === 'tesla') || Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0]; // Tesla primeiro
+    .sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
 
   if (alvoHostil) {
     ax = alvoHostil.x;
@@ -705,23 +610,22 @@ function mover(s, t, dt) {
   s.y = Math.max(20, Math.min(A - 20, s.y + s.vy * dt));
 }
 
-const CHANCE_MATAR = 0.3; // 0.3 = 30% de chance de matar
+const CHANCE_MATAR = 0.3; // 30% de chance de matar
 const DANO_PERCENTUAL = 0.3; // o empurrão tira 30% da vida atual do alvo
 
-// Golpe da aranha com menos de 0.8 de vida: ou mata, ou empurra causando dano sem matar
+// golpe da aranha com menos de 0.8 de vida: ou mata, ou empurra causando dano
 function golpeFraco(s, alvoG, t, piso) {
   if (t < (s.proxGolpe || 0)) return;
   s.proxGolpe = t + 1;
   const d = Math.hypot(alvoG.x - s.x, alvoG.y - s.y) || 1, ux = (alvoG.x - s.x) / d, uy = (alvoG.y - s.y) / d;
-  if (Math.random() < CHANCE_MATAR) {
+  if (alvoG.tipo !== 'centopeia' && Math.random() < CHANCE_MATAR) { // verme não morre de um golpe só
     alvoG.vida = 0;
     explodir(alvoG.x, alvoG.y, 60, 320, '#ff3b30');
     return;
   }
-  // quem voa é sempre a aranha mais fraca (contra entidades, é a própria aranha)
   const fraca = alvoG.pernas && alvoG.vida < s.vida ? alvoG : s;
   const sentidoX = fraca === s ? -ux : ux, sentidoY = fraca === s ? -uy : uy;
-  alvoG.vida = Math.max(Math.min(piso, alvoG.vida), alvoG.vida * (1 - DANO_PERCENTUAL));
+  alvoG.vida = Math.max(Math.min(piso, alvoG.vida), alvoG.vida * (1 - (alvoG.tipo === 'centopeia' ? .05 : DANO_PERCENTUAL)));
   fraca.vx = sentidoX * 1800; fraca.vy = sentidoY * 1800;
   fraca.recuo = t + .9; fraca.arremesso = t + .6;
   explodir(fraca.x, fraca.y, 18, 200, '#ffd166');
@@ -738,7 +642,7 @@ function brigar(t, dt) {
         if (dist > alcanceAtual() * 0.85 + e.raio) continue;
         const golpe = a.forca * Math.pow(1.2, Math.min(10, a.vida));
         if (a.vida < 0.8) golpeFraco(a, e, t, .5);
-        else e.vida -= golpe * dt * 1.1;
+        else e.vida -= golpe * dt * (e.tipo === 'centopeia' ? .3 : 1.1); // verme tem couraça
         ctx.strokeStyle = 'rgba(255,90,70,.75)';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
@@ -907,6 +811,17 @@ function animar(agora) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, L, A);
 
   pontos.forEach(p => p.brilho = Math.max(0, p.brilho - dt * 2));
+  // a cada 30 s brota um esporo de comida em lugar aleatório (parado na pausa)
+  relogioEsporo += dt;
+  if (relogioEsporo >= 30) {
+    relogioEsporo = 0;
+    if (entidades.length < 5 && entidades.filter(e => e.tipo === 'esporos').length < 2) {
+      const x = sorteio(40, L - 40), y = sorteio(40, A - 40);
+      entidades.push(criarEntidade('esporos', x, y));
+      explodir(x, y, 36, 200, '#4ade80');
+    }
+  }
+
   if (!pausado) {
     viver(t, dt);
     aranhas.forEach(s => { if (!s.morta) { mover(s, t, dt); atualizarPernas(s, dt); } });
@@ -914,10 +829,9 @@ function animar(agora) {
 
   const donas = aranhas.filter(a => !a.morta).map(a => ({ x: a.x, y: a.y, peso: visual(a.tam), cor: cor(a) }));
   entidades.forEach(e => {
-    const c = e.tipo === 'ninho' ? '#ff2a85' :
+    const c = e.tipo === 'mal' ? '#ff2a3c' :
               e.tipo === 'centopeia' ? '#f97316' :
-              e.tipo === 'tesla' ? '#22d3ee' :
-              e.tipo === 'parasita' ? '#c084fc' : '#4ade80';
+              '#4ade80';
     donas.push({ x: e.x, y: e.y, peso: 3.5, cor: c });
   });
 
